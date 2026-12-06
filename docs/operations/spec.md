@@ -11,7 +11,7 @@ is slow. With `/vizoalica learn` an assistant on your computer reads compact sum
 and proposes it; you review and apply. Reports and dashboards can later build on the spec.
 
 ```text
-vizoalica learning-mode enable  ->  /vizoalica learn  ->  you review the spec files  ->  vizoalica spec apply
+vizoalica deploy <env> --learning-mode enable  ->  /vizoalica learn  ->  you review the spec files  ->  vizoalica spec apply
 ```
 
 The assistant never writes to your backend. The spec should never hold personal data. The validator refuses email
@@ -33,7 +33,7 @@ recognise names, so you review the proposal before you apply it.
 
 1. **Connect an assistant once:** `vizoalica mcp install --client claude-code` and
    `vizoalica skill install --client claude-code` (see [AI assistants](/operations/ai)).
-2. **Let pages describe themselves for a while** (optional but better): `vizoalica learning-mode enable prod` prints three
+2. **Let pages describe themselves for a while** (optional but better): `vizoalica deploy prod --learning-mode enable` prints three
    Worker variables for you to set (it changes nothing; options `--start`, `--duration`, `--sample-percent`). See [learning mode](#learning-mode).
 3. **Create a spec folder:** `vizoalica spec init prod --website Shop` (inside a git repository it is the source of
    truth; add `--no-git` to keep only the backend copy).
@@ -121,10 +121,10 @@ Secrets); `deploy --update` keeps them:
 when the page loads), and a sampled visit describes each page it views once, up to 20 a minute. The number of
 described pages per day is roughly visits per day × sample percent × pages per visit, so a small site needs a high
 percent and a busy site a low one. Rare text is dropped from the digest (see the limits below), so raise the percent
-if `/vizoalica learn` reports few described pages. `learning-mode status` shows the percent.
+if `/vizoalica learn` reports few described pages. `vizoalica deploy prod --status` shows the percent.
 
 The Worker puts learning mode into the script it serves (`/vizoalica.js`), so the browser makes no extra request, and
-refuses these events while it is off. Check it with `vizoalica learning-mode status prod`. Websites that load the script from your
+refuses these events while it is off. Check it with `vizoalica deploy prod --status`. Websites that load the script from your
 backend pick it up within an hour.
 
 ## Funnels across pages

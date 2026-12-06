@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Vault } from '../../local-ops-api/src/environments/vault.js';
-import { learningModeCommand, type LearnDeps } from '../src/learning-mode-command.js';
+import { learningModeCommand, type LearningModeDeps } from '../src/learning-mode-command.js';
 import { defaultBackends, fakeWorkers, SECRETS, type FakeBackend } from './mcp-support.js';
 import { tempHome, writePrivate } from './support.js';
 
@@ -15,7 +15,7 @@ function setup(backends: Record<string, FakeBackend> = defaultBackends()) {
   const { fetchMock } = fakeWorkers(backends);
   const out: string[] = [];
   const err: string[] = [];
-  const deps: LearnDeps = {
+  const deps: LearningModeDeps = {
     home,
     version: '9.9.0',
     assetDir: '/assets/dist',
@@ -28,11 +28,14 @@ function setup(backends: Record<string, FakeBackend> = defaultBackends()) {
   return { deps, text: () => out.join(''), errors: () => err.join('') };
 }
 
-describe('vizoalica learn', () => {
+describe('vizoalica deploy --status and --learning-mode', () => {
   it('reports the window: off, open, not yet open, closed', async () => {
     const off = setup();
     expect(await learningModeCommand(['status', 'prod'], off.deps)).toBe(0);
     expect(off.text()).toContain('is off');
+    expect(off.text()).toContain('Backend version:');
+    expect(off.text()).toContain('Database schema:');
+    expect(off.text()).toContain('Health:');
     const window = (start: string, end: string) => ({
       prod: {
         ...defaultBackends().prod!,

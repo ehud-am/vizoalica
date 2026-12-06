@@ -75,6 +75,17 @@ Cloudflare token saved with the environment (`--save-cloudflare`) when there is 
 backend was deployed in. On this computer the environment must be `admin`; if this computer does not have it
 yet, a new admin key (only when the Worker was missing one) adds it.
 
+## Check a backend: `vizoalica deploy --status`
+
+```sh
+vizoalica deploy prod --status
+```
+
+Reads the backend and changes nothing: its Worker version (against this command's), the database schema applied and
+expected, health, and the learning-mode window. `vizoalica deploy prod --learning-mode enable` (options `--start`,
+`--duration`, `--sample-percent`) or `--learning-mode disable` prints the Worker variables to set or remove; it
+changes nothing either.
+
 ## Replace a secret: `vizoalica rotate`
 
 Lost a secret, think one was exposed, or need the token secret for your first signed-token website? Replace it
@@ -88,7 +99,8 @@ It says what the change affects, asks you to type `rotate`, stores the new value
 working at once), and then:
 
 - **`admin`**: updates `prod` in `environments.json` for you and checks it works. Anyone else who uses `prod` as
-  admin needs the new value (`vizoalica env update prod --secret-stdin`). If OneCLI holds it, the new value is
+  admin needs the new value: add `--show-admin` to show it once (or write it to `--secrets-file`), then run
+  `vizoalica env update prod --secret-stdin` on that machine. If OneCLI holds it, the new value is
   shown so you can replace it there.
 - **`token`**: shows the new `VIZOALICA_TOKEN_SECRET` once and waits until you type `saved`. Only websites that
   require signed tokens use it; websites with the plain script tag are not affected. Give it to each such

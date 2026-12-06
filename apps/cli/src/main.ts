@@ -2,7 +2,6 @@ import { makeTrace, noTrace, type Trace } from '../../local-ops-api/src/trace.js
 import { consoleCommand, type ConsoleDeps } from './console-command.js';
 import { deployCommand } from './deploy-command.js';
 import { envCommand, type EnvDeps } from './env-command.js';
-import { learningModeCommand } from './learning-mode-command.js';
 import { specCommand } from './spec-command.js';
 import { mcpCommand } from './mcp-command.js';
 import { rotateCommand } from './rotate-command.js';
@@ -50,7 +49,9 @@ export function help(): string {
     '  env <command>         Manage your environments (dev, stage, prod, ...): list, check [read-only];',
     '                        add, update, remove [this computer]; add --deploy also [Cloudflare]',
     '  deploy <environment>  Create a backend (--apply) or bring one to this version (--update) [Cloudflare];',
-    '                        with no option it shows the plan [read-only]. Run "vizoalica deploy"',
+    '                        with no option it shows the plan [read-only]; --status reads the backend',
+    '                        (version, schema, learning mode) [read-only]; --learning-mode enable|disable',
+    '                        [prints steps]. Run "vizoalica deploy"',
     '  rotate <environment> <secret>  Replace a secret: admin, token, digest, or all [Cloudflare]',
     '  console [--no-open]   Start the console on this computer: websites, results, access. Changes made',
     '                        in it go to the backend [backend]',
@@ -60,9 +61,6 @@ export function help(): string {
     "  spec <command>        A website's spec (ontology) as versioned files: show, diff [read-only];",
     '                        init, validate, render, pull, export [this computer]; apply, import [backend].',
     '                        Run "vizoalica spec"',
-    '  learning-mode <command>  The learning window, where a share of visits describe their pages for an',
-    '                        assistant: status [read-only]; enable, disable [prints steps; you set the',
-    '                        Worker variables yourself]. Run "vizoalica learning-mode"',
     '  help                  Show this help; "vizoalica <command> --help" shows a command\'s help',
     '  --verbose             With any command: print what it is doing, for troubleshooting',
     '                        (never secrets)',
@@ -139,7 +137,6 @@ export async function main(args: readonly string[], deps: MainDeps): Promise<num
     return envCommand(rest, { ...deps, trace, deploy: (args) => deploy(args) });
   if (command === 'deploy') return deploy(rest);
   if (command === 'mcp') return mcpCommand(rest, { ...deps, trace });
-  if (command === 'learning-mode') return learningModeCommand(rest, { ...deps, trace });
   if (command === 'spec') return specCommand(rest, { ...deps, trace });
   if (command === 'skill') return skillCommand(rest, deps);
   if (command === 'rotate')

@@ -48,6 +48,8 @@ const USAGE = [
   '',
   'Options:',
   '  --yes                       Do not ask for confirmation (required without a terminal)',
+  '  --show-admin                Also show the new admin key (it is saved on this computer either way),',
+  '                              to set up another machine: vizoalica env add <name> --secret-stdin',
   '  --secrets-file <path>       Write the new secrets to a new private file instead of showing them',
   '  --account <id>              The Cloudflare account, when the credential can see more than one',
   '  --worker <name>             The Worker, when it cannot be worked out from the environment',
@@ -72,6 +74,7 @@ const VALUE_FLAGS = new Set([
 ]);
 const SWITCHES = new Set([
   '--yes',
+  '--show-admin',
   '--cloudflare-token-stdin',
   '--cloudflare-login',
   '--cloudflare-onecli'
@@ -84,7 +87,7 @@ function impact(kind: SecretKind, environment: string, inOnecli: boolean): strin
       inOnecli
         ? 'OneCLI holds it for this computer: replace it in OneCLI with the new value shown next.'
         : `This computer’s "${environment}" environment is updated for you.`,
-      `Anyone else using "${environment}" as admin needs the new value: vizoalica env update ${environment} --secret-stdin`
+      `Anyone else using "${environment}" as admin needs the new value: add --show-admin to see it, then on that machine: vizoalica env update ${environment} --secret-stdin`
     ];
   if (kind === 'token')
     return [
@@ -193,7 +196,12 @@ export async function rotateCommand(args: readonly string[], deps: DeployDeps): 
   trace(`Worker: ${worker} (${target.join(' ')})`);
 
   // Secrets that exist nowhere else must go somewhere: on screen, or into a new file.
-  const revealed = kinds.filter((item) => item !== 'admin' || !adminInFile);
+  const showAdmin = flags.switches.has('--show-admin');
+  if (showAdmin && !kinds.includes('admin')) {
+    deps.err('--show-admin goes with rotating the admin key: admin or all.\n');
+    return 1;
+  }
+  const revealed = kinds.filter((item) => item !== 'admin' || !adminInFile || showAdmin);
   const secretsFile = flags.values.get('--secrets-file');
   const fileProblem = secretsFile ? secretsFileProblem(secretsFile) : undefined;
   if (fileProblem) {
@@ -333,9 +341,12 @@ export async function rotateCommand(args: readonly string[], deps: DeployDeps): 
     }
     await revealSecrets(
       Object.fromEntries(
-        [...revealed, ...(adminSecret && adminInFile && !saved ? (['admin'] as const) : [])].map(
-          (item) => [SECRETS[item].name, generated[SECRETS[item].name]!]
-        )
+        [
+          ...new Set([
+            ...revealed,
+            ...(adminSecret && adminInFile && !saved ? (['admin'] as const) : [])
+          ])
+        ].map((item) => [SECRETS[item].name, generated[SECRETS[item].name]!])
       ),
       secretsFile,
       deps,

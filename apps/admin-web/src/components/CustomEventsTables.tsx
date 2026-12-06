@@ -11,6 +11,7 @@ import {
 import type { CustomEventsReport } from '../api/local-operations.js';
 import { formatNumber } from '../format.js';
 import { hrefFor, type RouteParams } from '../router.js';
+import { SetGoalLink } from './SetGoalLink.js';
 
 const eventsHref = (params: RouteParams) => hrefFor('analytics/events', undefined, params);
 
@@ -42,6 +43,7 @@ export function EventsTable({
               <th scope="col" className="numeric">
                 Pages
               </th>
+              <th scope="col">Goal</th>
             </tr>
           </thead>
           <tbody>
@@ -53,6 +55,9 @@ export function EventsTable({
                 <td className="numeric">{formatNumber(entry.count)}</td>
                 <td className="numeric">{formatNumber(entry.visitors)}</td>
                 <td className="numeric">{formatNumber(entry.pages)}</td>
+                <td>
+                  <SetGoalLink kind="event" target={entry.event} />
+                </td>
               </tr>
             ))}
             {other.count > 0 && (
@@ -63,6 +68,7 @@ export function EventsTable({
                 <td className="numeric">
                   {formatNumber(other.events)} more {other.events === 1 ? 'event' : 'events'}
                 </td>
+                <td />
               </tr>
             )}
           </tbody>

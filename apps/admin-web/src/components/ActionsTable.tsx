@@ -2,6 +2,7 @@ import { useId } from 'react';
 import type { ActionReportRow, ActionTotal, ActionKind } from '../api/local-operations.js';
 import { formatNumber, formatShare } from '../format.js';
 import { hrefFor, type RouteParams } from '../router.js';
+import { SetGoalLink } from './SetGoalLink.js';
 
 const KIND_LABEL: Record<ActionKind, string> = { button: 'Button', link: 'Link', other: 'Other' };
 const actionsHref = (params: RouteParams) => hrefFor('analytics/actions', undefined, params);
@@ -39,6 +40,7 @@ export function ActionsTable({
               <th scope="col" className="numeric">
                 Actions per page view
               </th>
+              <th scope="col">Goal</th>
             </tr>
           </thead>
           <tbody>
@@ -71,6 +73,9 @@ export function ActionsTable({
                     </>
                   )}
                 </td>
+                <td>
+                  <SetGoalLink kind="action" target={row.action} />
+                </td>
               </tr>
             ))}
             {other.count > 0 && (
@@ -82,6 +87,7 @@ export function ActionsTable({
                 </td>
                 <td />
                 <td className="numeric">{formatNumber(other.count)}</td>
+                <td />
                 <td />
                 <td />
               </tr>

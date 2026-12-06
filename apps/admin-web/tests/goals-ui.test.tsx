@@ -163,6 +163,16 @@ describe('Goals on the website page', () => {
     await waitFor(() => expect(screen.queryByText('Signed up')).toBeNull());
   });
 
+  it('opens with the kind and target chosen from "Set goal" on a report', async () => {
+    window.location.hash = '#/manage/websites/s1?goalKind=page&goalTarget=%2Fpricing';
+    render(<App />);
+    expect(((await screen.findByLabelText('Goal name')) as HTMLInputElement).value).toBe(
+      '/pricing'
+    );
+    expect((screen.getByLabelText('Counts') as HTMLSelectElement).value).toBe('page');
+    expect((screen.getByLabelText('What to count') as HTMLInputElement).value).toBe('/pricing');
+  });
+
   it('refuses an empty goal before asking the backend, and explains an old backend', async () => {
     window.location.hash = '#/manage/websites/s1';
     const user = userEvent.setup();

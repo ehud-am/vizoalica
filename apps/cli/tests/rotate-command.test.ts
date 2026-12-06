@@ -117,6 +117,17 @@ describe('vizoalica rotate', () => {
     expect(t.text()).toContain('"prod" works with it.');
   });
 
+  it('with --show-admin also shows the new admin key, and only for admin', async () => {
+    const t = setup({ answers: ['rotate', 'saved'] });
+    expect(await rotateCommand(['prod', 'admin', '--show-admin'], t.deps)).toBe(0);
+    const secret = t.stored.VIZOALICA_ADMIN_SECRET!;
+    expect(t.environments().prod!.secret).toBe(secret);
+    expect(t.text()).toContain(`VIZOALICA_ADMIN_SECRET\n    ${secret}\n`);
+    const wrong = setup();
+    expect(await rotateCommand(['prod', 'digest', '--show-admin'], wrong.deps)).toBe(1);
+    expect(wrong.errors()).toContain('--show-admin goes with rotating the admin key');
+  });
+
   it('changes nothing unless confirmed, or when storing fails', async () => {
     const no = setup({ answers: ['no'] });
     expect(await rotateCommand(['prod', 'all'], no.deps)).toBe(1);

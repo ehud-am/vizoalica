@@ -8,7 +8,7 @@ import {
   type GoalKind
 } from '../api/local-operations.js';
 import { ActionButton } from '../components/ActionButton.js';
-import { hrefFor } from '../router.js';
+import { hrefFor, useRoute } from '../router.js';
 
 const MAX_GOALS = 20;
 const KINDS: Array<{ id: GoalKind; label: string; hint: string; example: string }> = [
@@ -30,9 +30,12 @@ export function GoalsPanel({ projectId, websiteId }: { projectId: string; websit
   const id = useId();
   const [goals, setGoals] = useState<Goal[] | 'unavailable' | 'failed' | undefined>();
   const [reload, setReload] = useState(0);
-  const [name, setName] = useState('');
-  const [kind, setKind] = useState<GoalKind>('event');
-  const [target, setTarget] = useState('');
+  // "Set goal" on a page, action or event arrives here with the kind and target already chosen.
+  const { params } = useRoute();
+  const suggested = KINDS.find((entry) => entry.id === params?.goalKind);
+  const [name, setName] = useState(() => (suggested ? (params?.goalTarget ?? '') : ''));
+  const [kind, setKind] = useState<GoalKind>(suggested?.id ?? 'event');
+  const [target, setTarget] = useState(suggested ? (params?.goalTarget ?? '') : '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const current = KINDS.find((entry) => entry.id === kind)!;
