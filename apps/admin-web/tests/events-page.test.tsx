@@ -50,18 +50,34 @@ describe('Events page', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((header) => header.textContent)
-    ).toEqual(['Event', 'Count', 'Visitors', 'Pages']);
+    ).toEqual(['Event', 'Count', 'Visitors', 'Pages', 'Goal']);
     const [first, second, , other] = rowsOf(table);
     expect(
       within(first!)
         .getAllByRole('cell')
         .map((cell) => cell.textContent)
+        .slice(0, 3)
     ).toEqual(['12', '7', '2']);
     expect(first!.textContent).toContain('signup');
+    expect(within(first!).queryByRole('link', { name: /Set a goal/ })).toBeNull();
     expect(second!.textContent).toContain('file_download');
     expect(other!.textContent).toContain('Other');
     expect(other!.textContent).toContain('4 more events');
     expect(api.getAnalyticsOverview).not.toHaveBeenCalled();
+  });
+
+  it('offers "Set goal" for each event once a website is chosen', async () => {
+    window.localStorage.setItem(
+      'vizoalica.console.scope',
+      JSON.stringify({ projectId: 'p1', websiteId: 's1' })
+    );
+    await openPage();
+    const table = await screen.findByRole('region', { name: 'Events table' });
+    await waitFor(() =>
+      expect(
+        within(table).getByRole('link', { name: 'Set a goal for signup' }).getAttribute('href')
+      ).toBe('#/manage/websites/s1?goalKind=event&goalTarget=signup')
+    );
   });
 
   it('links each event and page so the selection is kept in the address', async () => {

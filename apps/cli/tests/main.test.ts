@@ -60,7 +60,6 @@ describe('main', () => {
       ['deploy', '-h'],
       ['rotate', 'prod', 'admin', '--help'],
       ['spec', '-h'],
-      ['learning-mode', '--help'],
       ['mcp', '--help'],
       ['skill', '-h'],
       ['console', '--help']
@@ -70,8 +69,27 @@ describe('main', () => {
       expect(d.output.join('')).toContain('Usage: vizoalica');
     }
     const d = deps();
-    expect(await main(['learning-mode', 'status', 'prod', '--duration=3'], d)).toBe(1);
+    expect(await main(['deploy', 'prod', '--status', '--duration=3'], d)).toBe(1);
     expect(d.errors.join('')).toContain('Unexpected argument: --duration');
+  });
+
+  it('folds learning mode into deploy and retires the standalone command', async () => {
+    const gone = deps();
+    expect(await main(['learning-mode', 'status', 'prod'], gone)).toBe(1);
+    expect(gone.errors.join('')).toContain('Unknown command: learning-mode');
+    const bad = deps();
+    expect(await main(['deploy', 'prod', '--learning-mode', 'maybe'], bad)).toBe(1);
+    expect(bad.errors.join('')).toContain('--learning-mode is enable or disable');
+    const both = deps();
+    expect(await main(['deploy', 'prod', '--status', '--learning-mode', 'enable'], both)).toBe(1);
+    const stray = deps();
+    expect(await main(['deploy', 'prod', '--duration', '3'], stray)).toBe(1);
+    expect(stray.errors.join('')).toContain('--duration goes with --learning-mode enable');
+    const mixed = deps();
+    expect(await main(['deploy', 'prod', '--status', '--update'], mixed)).toBe(1);
+    expect(mixed.errors.join('')).toContain('does not go with --update');
+    const nameless = deps();
+    expect(await main(['deploy', '--status'], nameless)).toBe(1);
   });
 
   it('prints help for help, --help, and no command', async () => {

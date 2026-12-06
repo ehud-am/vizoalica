@@ -21,24 +21,29 @@ export type LearningModeDeps = {
   now?: (() => Date) | undefined;
 };
 
-const USAGE = [
-  'Usage: vizoalica learning-mode <command> <environment>',
+export const LEARNING_USAGE = [
+  'Usage: vizoalica deploy <environment> --status',
+  '       vizoalica deploy <environment> --learning-mode <enable|disable> [options]',
   '',
   'Learning mode lets a share of visits describe their pages (headings, landmarks, control and',
   "form-field labels; never field values or body text) so an assistant can learn the website's",
   'structure. It is off until you set a start date on the backend Worker.',
   '',
-  'This command never changes anything: it reads the backend, or prints instructions for you to follow.',
+  'These options change nothing: --status reads the backend; --learning-mode prints instructions for you to follow.',
   '',
-  '  status <environment>              Read the backend: is learning mode set, and when does it end.',
-  '  enable <environment> [--start <YYYY-MM-DD>] [--duration <1-90>] [--sample-percent <1-100>]',
+  '  --status                          Read the backend: its version, database schema and health, and whether',
+  '                                    learning mode is set and when it ends.',
+  '  --learning-mode enable [--start <YYYY-MM-DD>] [--duration <1-90>] [--sample-percent <1-100>]',
   '      Print the three Worker variables to set yourself (start: today, duration: 14 days, 10 percent of visits).',
-  '  disable <environment>             Print how to turn learning mode off yourself.',
+  '  --learning-mode disable           Print how to turn learning mode off yourself.',
   '',
   'Guide: https://vizoalica.dev/operations/spec'
 ].join('\n');
 
 type Info = {
+  workerVersion?: string | null;
+  schema?: { applied?: number | null; expected?: number | null; status?: string };
+  health?: { database?: string; storage?: string } | null;
   learn?: { startUtc: string; endUtc: string; days: number; samplePercent: number } | null;
 };
 
@@ -49,12 +54,12 @@ export async function learningModeCommand(
 ): Promise<number> {
   const [sub, environment, ...rest] = args;
   if (sub === undefined || sub === 'help' || sub === '--help' || sub === '-h') {
-    deps.out(`${USAGE}\n`);
+    deps.out(`${LEARNING_USAGE}\n`);
     return 0;
   }
   if (!['status', 'enable', 'disable'].includes(sub) || !environment) {
     deps.err(
-      `${!environment && sub ? 'Name the environment.' : `Unknown command: ${sub}`}\n${USAGE}\n`
+      `${!environment && sub ? 'Name the environment.' : `Unknown command: ${sub}`}\n${LEARNING_USAGE}\n`
     );
     return 1;
   }
@@ -69,7 +74,7 @@ export async function learningModeCommand(
       value.startsWith('--')
     ) {
       deps.err(
-        `${name.startsWith('--') && sub === 'enable' && value === undefined ? `${name} needs a value.` : `Unexpected argument: ${name}`}\n${USAGE}\n`
+        `${name.startsWith('--') && sub === 'enable' && value === undefined ? `${name} needs a value.` : `Unexpected argument: ${name}`}\n${LEARNING_USAGE}\n`
       );
       return 1;
     }
@@ -89,14 +94,18 @@ export async function learningModeCommand(
     const info = (await workerJson(client, '/v1/admin/backend')) as Info;
     const learn = info.learn ?? null;
     if (sub === 'status') {
+      const schema = info.schema;
+      deps.out(
+        `Environment: ${ref.name} (${ref.url})\nBackend version: ${info.workerVersion ?? 'unknown'} (this command: ${deps.version})\nDatabase schema: ${schema?.applied ?? 'unknown'} applied, ${schema?.expected ?? 'unknown'} expected (${schema?.status ?? 'unknown'})\nHealth: database ${info.health?.database ?? 'unknown'}, storage ${info.health?.storage ?? 'unknown'}\n`
+      );
       if (!learn)
         deps.out(
-          `Environment: ${ref.name}\nLearning mode is off (no VIZOALICA_LEARN_START on the Worker). See how to turn it on: vizoalica learning-mode enable ${ref.name}\n`
+          `Learning mode is off (no VIZOALICA_LEARN_START on the Worker). See how to turn it on: vizoalica deploy ${ref.name} --learning-mode enable\n`
         );
       else {
         const open = now >= new Date(learn.startUtc) && now < new Date(learn.endUtc);
         deps.out(
-          `Environment: ${ref.name}\nLearning mode is ${open ? 'open' : now < new Date(learn.startUtc) ? 'set but not open yet' : 'closed'}: ${learn.startUtc.slice(0, 10)} to ${learn.endUtc.slice(0, 10)} UTC (${learn.days} days), ${learn.samplePercent}% of visits describe their pages.\n${open || now >= new Date(learn.endUtc) ? `Next: ask your assistant "/vizoalica learn" to propose a spec, then vizoalica spec apply ${ref.name}. View the latest spec with: vizoalica spec show ${ref.name}\n` : ''}`
+          `Learning mode is ${open ? 'open' : now < new Date(learn.startUtc) ? 'set but not open yet' : 'closed'}: ${learn.startUtc.slice(0, 10)} to ${learn.endUtc.slice(0, 10)} UTC (${learn.days} days), ${learn.samplePercent}% of visits describe their pages.\n${open || now >= new Date(learn.endUtc) ? `Next: ask your assistant "/vizoalica learn" to propose a spec, then vizoalica spec apply ${ref.name}. View the latest spec with: vizoalica spec show ${ref.name}\n` : ''}`
         );
       }
       return 0;
@@ -124,7 +133,7 @@ export async function learningModeCommand(
         `  VIZOALICA_LEARN_DAYS = ${days}`,
         `  VIZOALICA_LEARN_SAMPLE = ${sample}`,
         'They survive "vizoalica deploy --update". Websites that load /vizoalica.js from this backend pick the window up within an hour. While it is open, pages describe themselves only in browsers that did not deny analytics consent; the backend drops these events outside the window.',
-        `Check with: vizoalica learning-mode status ${ref.name}`,
+        `Check with: vizoalica deploy ${ref.name} --status`,
         learn ? 'Learning mode is already set; these values replace it.' : ''
       ]
         .filter(Boolean)

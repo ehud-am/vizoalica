@@ -58,7 +58,8 @@ describe('Actions page', () => {
       'Kind',
       'Actions',
       'Visitors',
-      'Actions per page view'
+      'Actions per page view',
+      'Goal'
     ]);
     const [first, second, third, fourth, other] = rowsOf(table);
     expect(first!.textContent).toContain('/pricing');
@@ -69,7 +70,7 @@ describe('Actions page', () => {
       within(first!)
         .getAllByRole('cell')
         .map((cell) => cell.textContent)
-        .slice(-3)
+        .slice(-4, -1)
     ).toEqual(['12', '8', '30%']);
     // One page view can produce several clicks, so the rate can pass 100%.
     expect(second!.textContent).toContain('200%');

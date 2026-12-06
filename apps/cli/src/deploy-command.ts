@@ -21,6 +21,7 @@ import {
   secretsFileProblem
 } from './cloudflare-access.js';
 import { tracedAsk } from './prompt.js';
+import { learningModeCommand } from './learning-mode-command.js';
 import { applyDeploy, checkAccessOrSignIn, DeployError, type ApplyResult } from './deploy/apply.js';
 import { buildPlan, describePlan, describeUpdate } from './deploy/plan.js';
 import { firstRunNote, wranglerCommand, wranglerFor } from './deploy/wrangler.js';
@@ -48,6 +49,8 @@ export type DeployDeps = {
 const USAGE = [
   'Usage: vizoalica deploy <environment> [--apply | --update] [options]',
   '       vizoalica deploy --update --all [options]',
+  '       vizoalica deploy <environment> --status',
+  '       vizoalica deploy <environment> --learning-mode <enable|disable> [options]',
   '',
   'Creates the backend for the environment <environment>: a D1 database, an R2 bucket, and a Worker, all named',
   '<environment>-vizoalica-…, then adds it to your environments. Or updates one it created to this version.',
@@ -58,6 +61,11 @@ const USAGE = [
   '  --update              Deploy this version over the existing backend: its data and secrets are kept,',
   '                        and the database changes this version needs are applied',
   '  --update --all        Update every environment on this computer that you administer, one after the other',
+  '  --status              Read the backend (changes nothing): its version, database schema and health, and',
+  '                        learning mode',
+  '  --learning-mode enable [--start <YYYY-MM-DD>] [--duration <1-90>] [--sample-percent <1-100>]',
+  '                        Print the Worker variables that turn on learning mode (changes nothing)',
+  '  --learning-mode disable   Print how to turn learning mode off (changes nothing)',
   '',
   'Options for --apply and --update:',
   '  --yes                       Do not ask for confirmation (required without a terminal)',
@@ -82,6 +90,10 @@ const USAGE = [
 const VALUE_FLAGS = new Set([
   '--account',
   '--secrets-file',
+  '--learning-mode',
+  '--start',
+  '--duration',
+  '--sample-percent',
   '--onecli-workspace',
   '--onecli-agent',
   '--onecli-gateway'
@@ -90,6 +102,7 @@ const SWITCHES = new Set([
   '--apply',
   '--update',
   '--all',
+  '--status',
   '--yes',
   '--resume',
   '--save-cloudflare',
@@ -225,6 +238,40 @@ export async function deployCommand(args: readonly string[], deps: DeployDeps): 
     return 1;
   }
   if (flags.switches.has('--all')) return updateAll(args, flags, deps);
+  const learning = flags.values.get('--learning-mode');
+  const reading = flags.switches.has('--status');
+  if (reading || learning !== undefined) {
+    const target = flags.positional[0];
+    if (!target || flags.positional.length > 1) {
+      deps.err('Give the environment name: vizoalica deploy <name> --status\n');
+      return 1;
+    }
+    if (reading && learning !== undefined) {
+      deps.err('--status and --learning-mode are separate; use one at a time.\n');
+      return 1;
+    }
+    if (learning !== undefined && learning !== 'enable' && learning !== 'disable') {
+      deps.err('--learning-mode is enable or disable.\n');
+      return 1;
+    }
+    const others = ['--apply', '--update', '--resume', '--save-cloudflare'].filter((flag) =>
+      flags.switches.has(flag)
+    );
+    if (others.length > 0) {
+      deps.err(`${reading ? '--status' : '--learning-mode'} does not go with ${others[0]}.\n`);
+      return 1;
+    }
+    const extra = [...flags.values].flatMap(([key, value]) =>
+      ['--start', '--duration', '--sample-percent'].includes(key) ? [key, value] : []
+    );
+    return learningModeCommand([reading ? 'status' : learning!, target, ...extra], deps);
+  }
+  for (const flag of ['--start', '--duration', '--sample-percent']) {
+    if (flags.values.has(flag)) {
+      deps.err(`${flag} goes with --learning-mode enable.\n`);
+      return 1;
+    }
+  }
   const name = flags.positional[0];
   if (!name || flags.positional.length > 1) {
     deps.err('Give the environment name: vizoalica deploy <name> [--apply]\n');

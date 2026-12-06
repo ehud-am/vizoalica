@@ -27,6 +27,7 @@ const PAGES = [
   '/operations/internal-traffic',
   '/operations/pixel',
   '/brand',
+  '/releases/v0.18.0',
   '/releases/v0.17.2',
   '/releases/v0.17.1',
   '/releases/v0.17.0',

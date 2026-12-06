@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import type { RankedResult } from '../api/local-operations.js';
 import { formatNumber, formatShare } from '../format.js';
+import { SetGoalLink } from './SetGoalLink.js';
 
 export interface RankedRowLabel {
   name: string;
@@ -19,7 +20,8 @@ export function RankedList({
   describe = (label) => ({ name: label }),
   initialLimit = 10,
   showAll: forcedShowAll = false,
-  moreLink
+  moreLink,
+  goalKind
 }: {
   title: string;
   result: RankedResult;
@@ -29,6 +31,8 @@ export function RankedList({
   showAll?: boolean;
   /** When set, the full list lives elsewhere and a link replaces the inline expander. */
   moreLink?: { href: string; label: string };
+  /** When set, each row offers "Set goal" for that page, action or event. */
+  goalKind?: 'page' | 'action' | 'event';
 }) {
   const headingId = useId();
   const [expanded, setExpanded] = useState(false);
@@ -58,6 +62,7 @@ export function RankedList({
                   <th scope="col" className="numeric">
                     Share
                   </th>
+                  {goalKind && <th scope="col">Goal</th>}
                 </tr>
               </thead>
               <tbody>
@@ -76,6 +81,11 @@ export function RankedList({
                       </th>
                       <td className="numeric">{formatNumber(item.count)}</td>
                       <td className="numeric">{formatShare(item.count, result.total)}</td>
+                      {goalKind && (
+                        <td>
+                          <SetGoalLink kind={goalKind} target={item.label} />
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
@@ -84,6 +94,7 @@ export function RankedList({
                     <th scope="row">Other</th>
                     <td className="numeric">{formatNumber(other)}</td>
                     <td className="numeric">{formatShare(other, result.total)}</td>
+                    {goalKind && <td />}
                   </tr>
                 )}
               </tbody>

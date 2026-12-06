@@ -41,6 +41,20 @@ describe('router', () => {
       expect(parseRoute(hash), hash).toEqual({ path: DEFAULT_ROUTE });
   });
 
+  it('carries a goal suggestion on a website address', () => {
+    const href = hrefFor('manage/websites/:id', 's1', { goalKind: 'page', goalTarget: '/a b' });
+    expect(href).toBe('#/manage/websites/s1?goalKind=page&goalTarget=%2Fa%20b');
+    expect(parseRoute(href)).toEqual({
+      path: 'manage/websites/:id',
+      websiteId: 's1',
+      params: { goalKind: 'page', goalTarget: '/a b' }
+    });
+    expect(parseRoute('#/manage/websites/s1?other=1')).toEqual({
+      path: 'manage/websites/:id',
+      websiteId: 's1'
+    });
+  });
+
   it('parses website addresses, decodes ids, and never reads "new" as an id', () => {
     expect(parseRoute('#/manage/websites/new')).toEqual({ path: 'manage/websites/new' });
     expect(parseRoute('#/manage/websites/site-1')).toEqual({

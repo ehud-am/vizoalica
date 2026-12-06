@@ -4,6 +4,23 @@ All notable changes to Vizoalica are documented in this file.
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-06
+
+### Added
+
+- `vizoalica deploy <environment> --status` (backend version, schema, health, learning mode) and
+  `--learning-mode enable | disable`.
+- `vizoalica rotate <environment> admin --show-admin` shows the new admin key once.
+- Console: **Set goal** on page, action and event rows opens the Goals form pre-filled.
+
+### Removed
+
+- **Breaking, no redirects**: `vizoalica learning-mode`; use the `deploy` options above.
+
+### Changed
+
+- Dependency updates, the `cross-spawn` override, and a release rule to review dependencies.
+
 ## [0.17.2] - 2026-11-27
 
 ### Changed
