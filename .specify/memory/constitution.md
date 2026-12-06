@@ -1,7 +1,10 @@
 <!--
 Sync Impact Report
-Version change: 3.1.0 → 3.2.0
+Version change: 3.2.0 → 3.3.0
 Modified sections:
+- Development Workflow, Verification, and Release Gates: every release MUST review open Dependabot
+  alerts and pull requests and apply the supported package updates.
+Earlier change (3.1.0 → 3.2.0). Modified sections:
 - Development Workflow, Verification, and Release Gates: a release requires explicit chat approval
   from the release owner and is then executed by the agent through release.yml.
 Earlier change (3.0.0 → 3.1.0). Modified sections:
@@ -148,6 +151,12 @@ available to people with diverse access needs.
   owner using GitHub: it merges the approved release pull request, and `release.yml` then creates
   the tag and GitHub Release from `docs/releases/vX.Y.Z.md` and dispatches the npm publish. Approval
   covers that release only. Deploying an operator's backend stays a separate owner action.
+- Every release MUST include a dependency review before the release pull request is approved: open
+  Dependabot alerts and pull requests are reviewed, and every supported update is applied. An
+  update is supported when it passes build, type checking, linting, and the automated tests without
+  breaking changes. Updates that are unsupported or deferred MUST be recorded in the release notes
+  or QA report with the reason. Where Dependabot alerts cannot be read, `pnpm audit` and the open
+  Dependabot pull requests are the minimum evidence.
 
 ## Governance
 
@@ -169,4 +178,4 @@ Compliance evidence belongs with the relevant specification, plan, pull request,
 record. Complexity, coverage exclusions, security exceptions, and deferred accessibility work are
 invalid unless explicitly approved, time-bounded, and tracked to resolution.
 
-**Version**: 3.2.0 | **Ratified**: 2026-08-15 | **Last Amended**: 2026-10-31
+**Version**: 3.3.0 | **Ratified**: 2026-08-15 | **Last Amended**: 2026-12-06
