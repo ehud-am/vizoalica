@@ -332,7 +332,8 @@ export function parseSiteProfile(source: string): ParsedProfile {
     : { ok: true, profile, warnings: c.warnings };
 }
 
-const escapeCell = (value: string): string => value.replace(/\|/g, '\\|').replace(/\s+/g, ' ');
+const escapeCell = (value: string): string =>
+  value.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\s+/g, ' ');
 
 /** The profile in plain words, for review. Generated; never edit it by hand. */
 export function renderSiteMarkdown(profile: SiteProfile): string {

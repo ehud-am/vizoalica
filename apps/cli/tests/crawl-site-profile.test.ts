@@ -184,3 +184,13 @@ describe('site profile', () => {
     expect(planGoals([], [drafts[0]!, drafts[0]!]).add).toHaveLength(1);
   });
 });
+
+describe('markdown cells', () => {
+  it('escapes backslashes and pipes', () => {
+    const p = structuredClone(PROFILE) as Record<string, any>;
+    p.pages[0].summary = 'a\\b | c';
+    const result = parse(p);
+    if (!result.ok) throw new Error(result.errors.join());
+    expect(renderSiteMarkdown(result.profile)).toContain('a\\\\b \\| c');
+  });
+});
