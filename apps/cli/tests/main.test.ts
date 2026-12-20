@@ -59,7 +59,6 @@ describe('main', () => {
       ['env', '--help'],
       ['deploy', '-h'],
       ['rotate', 'prod', 'admin', '--help'],
-      ['spec', '-h'],
       ['mcp', '--help'],
       ['skill', '-h'],
       ['console', '--help']
@@ -70,9 +69,7 @@ describe('main', () => {
     }
     const d = deps();
     expect(await main(['deploy', 'prod', '--duration=3'], d)).toBe(1);
-    expect(d.errors.join('')).toContain('--duration goes with --learning-mode on');
-    const gone = deps();
-    expect(await main(['learning-mode', 'status', 'prod'], gone)).toBe(1);
+    expect(d.errors.join('')).toContain('Unknown option: --duration');
   });
 
   it('prints help for help, --help, and no command', async () => {

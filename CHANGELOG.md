@@ -4,17 +4,22 @@ All notable changes to Vizoalica are documented in this file.
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-20
+
 ### Added
 
-- `vizoalica deploy <environment> --status` reads the backend: its version, database schema, health and learning mode.
-- `vizoalica deploy <environment> --learning-mode on|off` (with `--start`, `--duration`, `--sample-percent`) prints the Worker
-  variables to set, or remove, for learning mode. It changes nothing.
-
+- `/vizoalica crawl <address>`: an AI assistant with a browser crawls a website read-only and writes a site profile
+  (what the site does, pages, calls to action, funnels). `vizoalica crawl validate | render | plan | apply` check it,
+  write `SITE.md`, and turn approved funnel steps into goals.
+- `vizoalica deploy <environment> --status` reads the backend: its version, database schema and health.
 - Console: a **Set goal** link beside each page, action and event in the Pages, Actions and Events reports opens the website's goal form with the kind and target filled in (#108).
 
 ### Removed
 
-- **Breaking, no redirects**: the standalone `vizoalica learning-mode` command. Use the `deploy` options above (#107).
+- **Breaking, no redirects**: the v0.17 learning implementation: `vizoalica spec`, `/vizoalica learn`, the console
+  Spec page, the `get_spec`, `learn_start`, `learn_get` and `check_funnel` tools, learning mode and its Worker
+  variables, the page-structure event, the per-day visitor token, `vizoalica learning-mode` and
+  `vizoalica deploy --learning-mode`, and the example spec CI workflow. Migration 0013 drops the `site_specs` table.
 
 ## [0.17.2] - 2026-11-27
 

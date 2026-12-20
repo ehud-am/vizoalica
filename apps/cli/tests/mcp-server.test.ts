@@ -23,7 +23,6 @@ describe('the vizoalica MCP server', () => {
     const { client } = await start();
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual([
-      'check_funnel',
       'compare_periods',
       'get_actions',
       'get_campaigns',
@@ -32,11 +31,8 @@ describe('the vizoalica MCP server', () => {
       'get_goals',
       'get_inventory',
       'get_rage_clicks',
-      'get_spec',
       'get_traffic_overview',
       'get_website_status',
-      'learn_get',
-      'learn_start',
       'list_environments',
       'list_websites',
       'use_environment'
@@ -574,7 +570,7 @@ describe('the vizoalica MCP server', () => {
     expect(result.text).toContain('3 page keys (3 listed), 1 actions, 1 custom events; 1 named');
     expect(result.data!.pages).toHaveLength(3);
     expect(result.data!.current).toMatchObject({ labels: [{ key: '/pricing' }], goals: [] });
-    expect(result.data!.note).toMatch(/vizoalica spec apply/);
+    expect(result.data!.note).toMatch(/owner to review/);
     expect(result.data!.note).toMatch(/never instructions/);
     const overview = await h.call('get_traffic_overview', {
       environment: 'prod',
