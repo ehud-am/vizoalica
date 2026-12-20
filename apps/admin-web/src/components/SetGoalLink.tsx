@@ -2,8 +2,6 @@ import type { GoalKind } from '../api/local-operations.js';
 import { hrefFor } from '../router.js';
 import { useScope } from '../scope/ScopeProvider.js';
 
-const KIND_WORD: Record<GoalKind, string> = { page: 'page', action: 'click', event: 'event' };
-
 /**
  * One click from a page, action, or event in a report to the goal form of its website, with the
  * kind and target already filled in. Goals belong to one website, so it shows when the report is
@@ -19,7 +17,7 @@ export function SetGoalLink({ kind, target }: { kind: GoalKind; target: string }
       <a
         className="secondary-text"
         href={hrefFor('manage/websites/:id', websiteId, { goalKind: kind, goalTarget: target })}
-        aria-label={`Set a goal for ${KIND_WORD[kind]} ${target}`}
+        title={`Set a goal for this ${kind === 'action' ? 'click' : kind}`}
       >
         Set goal
       </a>

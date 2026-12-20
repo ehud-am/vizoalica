@@ -87,7 +87,7 @@ describe('Set goal from a report', () => {
       })
     );
     render(<App />);
-    const links = await screen.findAllByRole('link', { name: /Set a goal for page/ });
+    const links = await screen.findAllByRole('link', { name: 'Set goal' });
     expect(links[0]!.getAttribute('href')).toMatch(
       /^#\/manage\/websites\/s1\?goalKind=page&goalTarget=/
     );
