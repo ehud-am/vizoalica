@@ -26,84 +26,24 @@ function setup(backends: Record<string, FakeBackend> = defaultBackends()) {
     out: (text) => void out.push(text),
     err: (text) => void err.push(text),
     vault: new Vault(vi.fn() as never),
-    fetch: fetchMock as never,
-    now: () => new Date('2026-12-02T10:00:00Z')
+    fetch: fetchMock as never
   };
   return { deps, text: () => out.join(''), errors: () => err.join('') };
 }
 
-describe('vizoalica deploy --status and --learning-mode', () => {
-  it('reports the backend and its learning window: off, open, not yet open, closed', async () => {
-    const off = setup();
-    expect(await deployCommand(['prod', '--status'], off.deps)).toBe(0);
-    expect(off.text()).toContain('Backend version: 9.9.0');
-    expect(off.text()).toContain('Database schema: 12 of 12');
-    expect(off.text()).toContain('Health: database ok, storage ok');
-    expect(off.text()).toContain('Learning mode: off');
-    const window = (start: string, end: string) => ({
-      prod: {
-        ...defaultBackends().prod!,
-        learn: { startUtc: start, endUtc: end, days: 14, samplePercent: 10 }
-      }
-    });
-    const open = setup(window('2026-12-01T00:00:00.000Z', '2026-12-15T00:00:00.000Z'));
-    await deployCommand(['prod', '--status'], open.deps);
-    expect(open.text()).toContain(
-      'Learning mode: open, 2026-12-01 to 2026-12-15 UTC (14 days), 10% of visits describe their pages'
-    );
-    const early = setup(window('2026-12-05T00:00:00.000Z', '2026-12-19T00:00:00.000Z'));
-    await deployCommand(['prod', '--status'], early.deps);
-    expect(early.text()).toContain('not open yet');
-    const closed = setup(window('2026-11-01T00:00:00.000Z', '2026-11-15T00:00:00.000Z'));
-    await deployCommand(['prod', '--status'], closed.deps);
-    expect(closed.text()).toContain('closed');
-  });
-
-  it('shows the variables to set, with defaults and checks', async () => {
+describe('vizoalica deploy --status', () => {
+  it('reports the backend version, schema and health', async () => {
     const t = setup();
-    expect(await deployCommand(['prod', '--learning-mode', 'on'], t.deps)).toBe(0);
-    expect(t.text()).toContain('VIZOALICA_LEARN_START = 2026-12-02');
-    expect(t.text()).toContain('VIZOALICA_LEARN_DAYS = 14');
-    expect(t.text()).toContain('VIZOALICA_LEARN_SAMPLE = 10');
-    const custom = setup();
-    expect(
-      await deployCommand(
-        [
-          'prod',
-          '--learning-mode',
-          'on',
-          '--start',
-          '2027-01-10',
-          '--duration',
-          '30',
-          '--sample-percent',
-          '25'
-        ],
-        custom.deps
-      )
-    ).toBe(0);
-    expect(custom.text()).toContain('VIZOALICA_LEARN_START = 2027-01-10');
-    expect(custom.text()).toContain('VIZOALICA_LEARN_SAMPLE = 25');
-    for (const bad of [
-      ['--duration', '400'],
-      ['--sample-percent', '0'],
-      ['--start', 'soon']
-    ]) {
-      const refused = setup();
-      expect(await deployCommand(['prod', '--learning-mode', 'on', ...bad], refused.deps)).toBe(1);
-    }
-    const off = setup();
-    expect(await deployCommand(['prod', '--learning-mode', 'off'], off.deps)).toBe(0);
-    expect(off.text()).toContain('delete the variable VIZOALICA_LEARN_START');
-    expect(off.text()).toContain('Nothing was changed');
+    expect(await deployCommand(['prod', '--status'], t.deps)).toBe(0);
+    expect(t.text()).toContain('Backend version: 9.9.0');
+    expect(t.text()).toContain('Database schema: 12 of 12');
+    expect(t.text()).toContain('Health: database ok, storage ok');
   });
 
   it('rejects wrong combinations and explains an unreachable backend', async () => {
     const t = setup();
-    expect(await deployCommand(['prod', '--learning-mode', 'maybe'], t.deps)).toBe(1);
     expect(await deployCommand(['prod', '--status', '--update'], t.deps)).toBe(1);
     expect(await deployCommand(['prod', '--duration', '3'], t.deps)).toBe(1);
-    expect(await deployCommand(['prod', '--status', '--duration', '3'], t.deps)).toBe(1);
     const down = setup({ prod: { fail: 'network' } });
     expect(await deployCommand(['prod', '--status'], down.deps)).toBe(1);
     expect(down.errors()).toContain('vizoalica env check prod');

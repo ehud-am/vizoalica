@@ -14,8 +14,8 @@ describe('readSchemaVersion', () => {
   it('is the highest number recorded in d1_migrations', async () => {
     const info = await readSchemaVersion(d1(freshDatabase()));
     expect(info).toEqual({
-      applied: 12,
-      expected: 12,
+      applied: 13,
+      expected: 13,
       appliedNames: [
         '0001_initial.sql',
         '0002_access_keys.sql',
@@ -28,7 +28,8 @@ describe('readSchemaVersion', () => {
         '0009_goals_grouping_pixel_cap.sql',
         '0010_pixel_path_expiry.sql',
         '0011_page_labels.sql',
-        '0012_site_specs.sql'
+        '0012_site_specs.sql',
+        '0013_drop_site_specs.sql'
       ],
       status: 'current'
     });
@@ -41,7 +42,7 @@ describe('readSchemaVersion', () => {
 
   it('is ahead when the database has migrations this build does not know about', async () => {
     const info = await readSchemaVersion(d1(freshDatabase()), 1);
-    expect(info).toMatchObject({ applied: 12, expected: 1, status: 'ahead' });
+    expect(info).toMatchObject({ applied: 13, expected: 1, status: 'ahead' });
   });
 
   it('is unknown when there is no d1_migrations table', async () => {
@@ -49,7 +50,7 @@ describe('readSchemaVersion', () => {
     const sqlite = new DatabaseSync(':memory:');
     sqlite.exec('CREATE TABLE projects (id TEXT)');
     const info = await readSchemaVersion(d1(sqlite));
-    expect(info).toEqual({ applied: null, expected: 12, appliedNames: [], status: 'unknown' });
+    expect(info).toEqual({ applied: null, expected: 13, appliedNames: [], status: 'unknown' });
   });
 
   it('is unknown when the table exists but has nothing recognizable in it', async () => {

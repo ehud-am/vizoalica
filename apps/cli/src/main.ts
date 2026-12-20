@@ -1,8 +1,8 @@
 import { makeTrace, noTrace, type Trace } from '../../local-ops-api/src/trace.js';
+import { crawlCommand } from './crawl-command.js';
 import { consoleCommand, type ConsoleDeps } from './console-command.js';
 import { deployCommand } from './deploy-command.js';
 import { envCommand, type EnvDeps } from './env-command.js';
-import { specCommand } from './spec-command.js';
 import { mcpCommand } from './mcp-command.js';
 import { rotateCommand } from './rotate-command.js';
 import { skillCommand } from './skill-command.js';
@@ -49,8 +49,7 @@ export function help(): string {
     '  env <command>         Manage your environments (dev, stage, prod, ...): list, check [read-only];',
     '                        add, update, remove [this computer]; add --deploy also [Cloudflare]',
     '  deploy <environment>  Create a backend (--apply) or bring one to this version (--update) [Cloudflare];',
-    '                        --status reads its version and learning mode; --learning-mode on|off prints',
-    '                        the steps for the learning window [read-only];',
+    '                        --status reads its version and health [read-only];',
     '                        with no option it shows the plan [read-only]. Run "vizoalica deploy"',
     '  rotate <environment> <secret>  Replace a secret: admin, token, digest, or all [Cloudflare]',
     '  console [--no-open]   Start the console on this computer: websites, results, access. Changes made',
@@ -58,9 +57,9 @@ export function help(): string {
     '  mcp install           Let an AI assistant (Claude, Codex, Cursor) read your analytics and health,',
     '                        read-only, across every environment [AI client]. Run "vizoalica mcp help"',
     '  skill install         Teach an AI assistant how Vizoalica works [AI client]. Run "vizoalica skill"',
-    "  spec <command>        A website's spec (ontology) as versioned files: show, diff [read-only];",
-    '                        init, validate, render, pull, export [this computer]; apply, import [backend].',
-    '                        Run "vizoalica spec"',
+    '  crawl <command>       An AI assistant crawls your website and proposes its calls to action and funnels:',
+    '                        validate, plan [read-only]; render [this computer]; apply [backend].',
+    '                        Run "vizoalica crawl"',
     '  help                  Show this help; "vizoalica <command> --help" shows a command\'s help',
     '  --verbose             With any command: print what it is doing, for troubleshooting',
     '                        (never secrets)',
@@ -137,8 +136,8 @@ export async function main(args: readonly string[], deps: MainDeps): Promise<num
     return envCommand(rest, { ...deps, trace, deploy: (args) => deploy(args) });
   if (command === 'deploy') return deploy(rest);
   if (command === 'mcp') return mcpCommand(rest, { ...deps, trace });
-  if (command === 'spec') return specCommand(rest, { ...deps, trace });
   if (command === 'skill') return skillCommand(rest, deps);
+  if (command === 'crawl') return crawlCommand(rest, { ...deps, trace });
   if (command === 'rotate')
     return rotateCommand(rest, { ...deps, trace, ...(deps.deployTestHooks ?? {}) });
   if (RETIRED[command]) {
