@@ -733,7 +733,11 @@ async function packagedCommand(
         : command === 'rotate'
           ? await rotateCommand(args, deps)
           : command === 'mcp'
-            ? await mcpCommand(args, { ...deps, platform: process.platform })
+            ? await mcpCommand(args, {
+                ...deps,
+                platform: process.platform,
+                skillDir: resolve('skills', 'vizoalica')
+              })
             : command === 'skill'
               ? await skillCommand(args, { ...deps, source: resolve('skills', 'vizoalica') })
               : await deploy(args);

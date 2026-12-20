@@ -4,6 +4,14 @@ All notable changes to Vizoalica are documented in this file.
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-20
+
+### Added
+
+- The MCP server serves the Vizoalica skill over MCP (the Skills extension, SEP-2640): `skills/list`, `skills/get`, and
+  every skill file as a `skill://vizoalica/...` resource with SHA-256 digests. Clients that support it need only
+  `vizoalica mcp install`; `vizoalica skill install` stays for the others.
+
 ## [0.18.0] - 2026-12-20
 
 ### Added

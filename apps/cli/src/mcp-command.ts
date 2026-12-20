@@ -18,6 +18,7 @@ import {
 } from './mcp/clients.js';
 import { McpEnvironments } from './mcp/environments.js';
 import { createMcpServer } from './mcp/server.js';
+import { loadSkill } from './mcp/skills.js';
 import type { Ask } from './prompt.js';
 
 export type McpDeps = {
@@ -37,6 +38,8 @@ export type McpDeps = {
   runClaude?: ((args: string[]) => { status: number | null; error?: Error }) | undefined;
   /** How an AI client starts this command; defaults to this Node.js and this file. */
   launch?: Launch | undefined;
+  /** The skill folder served over MCP; defaults to the packaged copy under `assetDir`. A checkout passes `skills/vizoalica`. */
+  skillDir?: string | undefined;
 };
 
 const USAGE = [
@@ -93,7 +96,13 @@ async function serve(deps: McpDeps): Promise<number> {
     vault: deps.vault,
     fetch: deps.fetch
   });
-  const server = createMcpServer({ environments, version: deps.version, expectedSchema });
+  const skill = loadSkill(deps.skillDir ?? join(deps.assetDir, 'skill', 'vizoalica'));
+  const server = createMcpServer({
+    environments,
+    version: deps.version,
+    expectedSchema,
+    skills: skill ? [skill] : []
+  });
   // stdout carries only protocol messages; anything for a person goes to stderr.
   const stdin = deps.stdio?.stdin ?? process.stdin;
   const transport = new StdioServerTransport(
