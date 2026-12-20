@@ -18,13 +18,13 @@
   <img src="docs/assets/mcp-answer.png" alt="Claude Code answering “Why did traffic to the blog drop?” with numbers from the Vizoalica MCP server: page views fell 34%, most likely because a newsletter referrer stopped" width="900">
 </p>
 
-<p align="center"><em>Your assistant answers from your own data (fictional demo data).</em></p>
+<p align="center"><strong>Your assistant answers from your own data (fictional demo data).</strong></p>
 
 <p align="center">
   <img src="docs/assets/console-overview-light.png" alt="The Vizoalica console overview: page views and unique visitors over time, top pages, referrers, and countries, on sample data" width="900">
 </p>
 
-<p align="center"><em>The console, on your computer (sample data).</em></p>
+<p align="center"><strong>The console, on your computer (sample data).</strong></p>
 
 **Vizoalica** is an open-source (MIT) web and product analytics platform that you host yourself on
 Cloudflare Workers, D1, and R2. One script tag on your site sends privacy-filtered page views, clicks,
