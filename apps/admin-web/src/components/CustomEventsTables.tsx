@@ -10,6 +10,7 @@ import {
 } from 'recharts';
 import type { CustomEventsReport } from '../api/local-operations.js';
 import { formatNumber } from '../format.js';
+import { SetGoalLink } from './SetGoalLink.js';
 import { hrefFor, type RouteParams } from '../router.js';
 
 const eventsHref = (params: RouteParams) => hrefFor('analytics/events', undefined, params);
@@ -49,6 +50,7 @@ export function EventsTable({
               <tr key={entry.event}>
                 <th scope="row">
                   <a href={eventsHref({ ...selection, event: entry.event })}>{entry.event}</a>
+                  <SetGoalLink kind="event" target={entry.event} />
                 </th>
                 <td className="numeric">{formatNumber(entry.count)}</td>
                 <td className="numeric">{formatNumber(entry.visitors)}</td>

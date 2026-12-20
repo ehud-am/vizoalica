@@ -26,16 +26,34 @@ const KINDS: Array<{ id: GoalKind; label: string; hint: string; example: string 
  * The goals of one website: what counts as a conversion. Conversions are counted from data the
  * website already sends, so a new goal also covers earlier days within retention.
  */
-export function GoalsPanel({ projectId, websiteId }: { projectId: string; websiteId: string }) {
+export function GoalsPanel({
+  projectId,
+  websiteId,
+  prefill
+}: {
+  projectId: string;
+  websiteId: string;
+  /** Opens the form with a kind and target already chosen, from a report's "Set goal" link. */
+  prefill?: { kind: string; target: string };
+}) {
   const id = useId();
   const [goals, setGoals] = useState<Goal[] | 'unavailable' | 'failed' | undefined>();
   const [reload, setReload] = useState(0);
   const [name, setName] = useState('');
-  const [kind, setKind] = useState<GoalKind>('event');
-  const [target, setTarget] = useState('');
+  const prefilledKind = KINDS.find((entry) => entry.id === prefill?.kind)?.id;
+  const [kind, setKind] = useState<GoalKind>(prefilledKind ?? 'event');
+  const [target, setTarget] = useState(prefilledKind ? (prefill?.target ?? '') : '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const current = KINDS.find((entry) => entry.id === kind)!;
+
+  // Arriving from a report: the name is the one thing left to type, so it takes focus.
+  useEffect(() => {
+    if (!prefilledKind) return;
+    const field = document.getElementById(`${id}-name`);
+    field?.scrollIntoView?.({ block: 'center' });
+    field?.focus();
+  }, [prefilledKind, goals === undefined]);
 
   useEffect(() => {
     let cancelled = false;

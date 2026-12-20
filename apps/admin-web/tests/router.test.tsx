@@ -176,6 +176,19 @@ describe('router: the Actions page', () => {
     expect(parseRoute('#/manage/websites/new?page=1')).toEqual({ path: 'manage/websites/new' });
   });
 
+  it('carries a goal prefill on a website address', () => {
+    const href = hrefFor('manage/websites/:id', 's1', { goalKind: 'page', goalTarget: '/a b' });
+    expect(parseRoute(href)).toEqual({
+      path: 'manage/websites/:id',
+      websiteId: 's1',
+      params: { goalKind: 'page', goalTarget: '/a b' }
+    });
+    expect(parseRoute('#/manage/websites/s1/edit?goalKind=page')).toEqual({
+      path: 'manage/websites/:id/edit',
+      websiteId: 's1'
+    });
+  });
+
   it('builds addresses with encoded parameters, and round-trips them', () => {
     expect(hrefFor('analytics/actions')).toBe('#/analytics/actions');
     expect(hrefFor('analytics/actions', undefined, {})).toBe('#/analytics/actions');

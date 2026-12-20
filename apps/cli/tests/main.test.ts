@@ -60,7 +60,6 @@ describe('main', () => {
       ['deploy', '-h'],
       ['rotate', 'prod', 'admin', '--help'],
       ['spec', '-h'],
-      ['learning-mode', '--help'],
       ['mcp', '--help'],
       ['skill', '-h'],
       ['console', '--help']
@@ -70,8 +69,10 @@ describe('main', () => {
       expect(d.output.join('')).toContain('Usage: vizoalica');
     }
     const d = deps();
-    expect(await main(['learning-mode', 'status', 'prod', '--duration=3'], d)).toBe(1);
-    expect(d.errors.join('')).toContain('Unexpected argument: --duration');
+    expect(await main(['deploy', 'prod', '--duration=3'], d)).toBe(1);
+    expect(d.errors.join('')).toContain('--duration goes with --learning-mode on');
+    const gone = deps();
+    expect(await main(['learning-mode', 'status', 'prod'], gone)).toBe(1);
   });
 
   it('prints help for help, --help, and no command', async () => {

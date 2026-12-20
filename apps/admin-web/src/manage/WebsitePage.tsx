@@ -19,7 +19,7 @@ import { IdentifierList, identifiersFor } from '../components/IdentifierList.js'
 import { OperationalStatus } from '../components/OperationalStatus.js';
 import { PageHeader } from '../components/PageHeader.js';
 import { WebsiteReachability } from '../components/WebsiteReachability.js';
-import { hrefFor, navigate } from '../router.js';
+import { hrefFor, navigate, type RouteParams } from '../router.js';
 import { useScope } from '../scope/ScopeProvider.js';
 import { FlashMessage, useFlash } from '../shell/FlashProvider.js';
 import { useSetup } from '../setup/SetupProvider.js';
@@ -164,7 +164,7 @@ function PixelPanel({
   );
 }
 
-function WebsiteHub({ website }: { website: Website }) {
+function WebsiteHub({ website, params }: { website: Website; params?: RouteParams }) {
   const scope = useScope();
   const setup = useSetup();
   const flash = useFlash();
@@ -371,7 +371,13 @@ function WebsiteHub({ website }: { website: Website }) {
 
         <section className="detail-card" aria-labelledby="website-goals-heading">
           <h2 id="website-goals-heading">Goals</h2>
-          <GoalsPanel projectId={projectId} websiteId={website.id} />
+          <GoalsPanel
+            projectId={projectId}
+            websiteId={website.id}
+            {...(params?.goalKind && params.goalTarget
+              ? { prefill: { kind: params.goalKind, target: params.goalTarget } }
+              : {})}
+          />
         </section>
 
         <section className="detail-card" aria-labelledby="website-pixel-heading">
@@ -473,8 +479,10 @@ function WebsiteHub({ website }: { website: Website }) {
   );
 }
 
-export function WebsitePage({ websiteId }: { websiteId: string }) {
+export function WebsitePage({ websiteId, params }: { websiteId: string; params?: RouteParams }) {
   return (
-    <WebsiteGate websiteId={websiteId}>{(website) => <WebsiteHub website={website} />}</WebsiteGate>
+    <WebsiteGate websiteId={websiteId}>
+      {(website) => <WebsiteHub website={website} {...(params ? { params } : {})} />}
+    </WebsiteGate>
   );
 }

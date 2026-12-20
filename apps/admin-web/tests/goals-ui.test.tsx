@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App.js';
 import { ApiError } from '../src/api/local-operations.js';
 import { applyApiDefaults, docs } from './fixtures/api.js';
+import { makeOverview } from './fixtures/console.js';
 
 const api = vi.hoisted(() => ({
   bootstrapSession: vi.fn(),
@@ -57,6 +58,40 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   window.location.hash = '';
+});
+
+describe('Set goal from a report', () => {
+  it('opens the website goal form with the kind and target filled in', async () => {
+    window.location.hash = '#/manage/websites/s1?goalKind=page&goalTarget=%2Fthanks';
+    render(<App />);
+    const target = await screen.findByLabelText('What to count');
+    expect((target as HTMLInputElement).value).toBe('/thanks');
+    expect((screen.getByLabelText('Counts') as HTMLSelectElement).value).toBe('page');
+    expect(document.activeElement).toBe(screen.getByLabelText('Goal name'));
+  });
+
+  it('ignores an unknown kind', async () => {
+    window.location.hash = '#/manage/websites/s1?goalKind=other&goalTarget=x';
+    render(<App />);
+    expect(((await screen.findByLabelText('What to count')) as HTMLInputElement).value).toBe('');
+  });
+
+  it('links a page in the Pages report to its goal form', async () => {
+    window.location.hash = '#/analytics/pages';
+    api.getAnalyticsOverview.mockResolvedValue(
+      makeOverview({
+        rankings: {
+          ...makeOverview().rankings,
+          pagePaths: { items: [{ label: '/thanks', count: 5 }], otherCount: 0, total: 5 }
+        }
+      })
+    );
+    render(<App />);
+    const links = await screen.findAllByRole('link', { name: 'Set goal' });
+    expect(links[0]!.getAttribute('href')).toMatch(
+      /^#\/manage\/websites\/s1\?goalKind=page&goalTarget=/
+    );
+  });
 });
 
 describe('Goals page', () => {
