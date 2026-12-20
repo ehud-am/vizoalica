@@ -42,7 +42,7 @@ as a versioned spec. You review it, then apply it:
 
 ```sh
 vizoalica mcp install --client claude-code && vizoalica skill install --client claude-code
-vizoalica learning-mode enable prod          # optional: prints the Worker variables (--sample-percent 1-100) to set yourself; changes nothing that turn on learning mode
+vizoalica deploy prod --learning-mode on        # optional: prints the Worker variables (--sample-percent 1-100) to set yourself; changes nothing that turn on learning mode
 vizoalica spec init prod --website Shop
 # in your assistant:  /vizoalica learn 20
 vizoalica spec diff prod               # review
@@ -89,7 +89,8 @@ environments (`environments.json`, which you can also edit by hand) is readable 
 | `vizoalica console`                                         | Start the console (`--no-open` to skip opening the browser)                                            |
 | `vizoalica mcp install --client <client>`                   | Let Claude, Codex, or Cursor read your analytics and health                                            |
 | `vizoalica skill install --client <client>`                 | Teach Claude Code or Codex how Vizoalica works                                                         |
-| `vizoalica learning-mode status \| enable \| disable <env>` | Read learning mode; `enable` and `disable` print the Worker variables to set, and change nothing       |
+| `vizoalica deploy <env> --status` | Read the backend: version, schema, health, learning mode |
+| `vizoalica deploy <env> --learning-mode on \| off` | Print the Worker variables to set (or remove) for learning mode; changes nothing |
 | `vizoalica spec <command>`                                  | `init`, `validate`, `render`, `diff`, `apply`, `show`, `pull`, `export`, `import` for the website spec |
 | `vizoalica help`, `vizoalica --version`                     | Show the commands, or the installed version                                                            |
 

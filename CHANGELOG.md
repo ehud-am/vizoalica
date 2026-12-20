@@ -4,6 +4,16 @@ All notable changes to Vizoalica are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `vizoalica deploy <environment> --status` reads the backend: its version, database schema, health and learning mode.
+- `vizoalica deploy <environment> --learning-mode on|off` (with `--start`, `--duration`, `--sample-percent`) prints the Worker
+  variables to set, or remove, for learning mode. It changes nothing.
+
+### Removed
+
+- **Breaking, no redirects**: the standalone `vizoalica learning-mode` command. Use the `deploy` options above (#107).
+
 ## [0.17.2] - 2026-11-27
 
 ### Changed

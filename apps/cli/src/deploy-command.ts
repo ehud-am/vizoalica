@@ -23,6 +23,7 @@ import {
 import { tracedAsk } from './prompt.js';
 import { applyDeploy, checkAccessOrSignIn, DeployError, type ApplyResult } from './deploy/apply.js';
 import { buildPlan, describePlan, describeUpdate } from './deploy/plan.js';
+import { backendInfoCommand } from './deploy/backend-info.js';
 import { firstRunNote, wranglerCommand, wranglerFor } from './deploy/wrangler.js';
 
 export type DeployDeps = {
@@ -43,11 +44,15 @@ export type DeployDeps = {
   healthAttempts?: number | undefined;
   /** `--verbose`: what is happening, for troubleshooting. Never a secret or an answer. */
   trace?: Trace | undefined;
+  /** Tests set the clock for the learning window. */
+  now?: (() => Date) | undefined;
 };
 
 const USAGE = [
   'Usage: vizoalica deploy <environment> [--apply | --update] [options]',
   '       vizoalica deploy --update --all [options]',
+  '       vizoalica deploy <environment> --status',
+  '       vizoalica deploy <environment> --learning-mode on|off [--start <YYYY-MM-DD>] [--duration <1-90>] [--sample-percent <1-100>]',
   '',
   'Creates the backend for the environment <environment>: a D1 database, an R2 bucket, and a Worker, all named',
   '<environment>-vizoalica-…, then adds it to your environments. Or updates one it created to this version.',
@@ -58,6 +63,14 @@ const USAGE = [
   '  --update              Deploy this version over the existing backend: its data and secrets are kept,',
   '                        and the database changes this version needs are applied',
   '  --update --all        Update every environment on this computer that you administer, one after the other',
+  '  --status              Read the backend: its version, database schema, health, and learning mode [read-only]',
+  '  --learning-mode on    Print the three Worker variables to set yourself to open the learning window',
+  '                        (start: today, duration: 14 days, 10 percent of visits); nothing is changed',
+  '  --learning-mode off   Print how to turn learning mode off yourself; nothing is changed',
+  '',
+  'Learning mode lets a share of visits describe their pages (headings, landmarks, control and form-field',
+  "labels; never field values or body text) so an assistant can learn the website's structure.",
+  'Guide: https://vizoalica.dev/operations/spec',
   '',
   'Options for --apply and --update:',
   '  --yes                       Do not ask for confirmation (required without a terminal)',
@@ -80,6 +93,10 @@ const USAGE = [
 ].join('\n');
 
 const VALUE_FLAGS = new Set([
+  '--learning-mode',
+  '--start',
+  '--duration',
+  '--sample-percent',
   '--account',
   '--secrets-file',
   '--onecli-workspace',
@@ -87,6 +104,7 @@ const VALUE_FLAGS = new Set([
   '--onecli-gateway'
 ]);
 const SWITCHES = new Set([
+  '--status',
   '--apply',
   '--update',
   '--all',
@@ -231,6 +249,41 @@ export async function deployCommand(args: readonly string[], deps: DeployDeps): 
     return 1;
   }
   const trace = deps.trace ?? noTrace;
+  const learningMode = flags.values.get('--learning-mode');
+  const learningFlags = ['--start', '--duration', '--sample-percent'].filter((flag) =>
+    flags.values.has(flag)
+  );
+  if (learningMode !== undefined && learningMode !== 'on' && learningMode !== 'off') {
+    deps.err('--learning-mode takes on or off.\n');
+    return 1;
+  }
+  if (flags.switches.has('--status') || learningMode !== undefined || learningFlags.length > 0) {
+    if (
+      flags.switches.has('--apply') ||
+      flags.switches.has('--update') ||
+      flags.switches.has('--resume')
+    ) {
+      deps.err(
+        '--status and --learning-mode only read the backend; they do not go with --apply, --update, or --resume.\n'
+      );
+      return 1;
+    }
+    if (learningFlags.length > 0 && learningMode !== 'on') {
+      deps.err(`${learningFlags[0]} goes with --learning-mode on.\n`);
+      return 1;
+    }
+    return backendInfoCommand(
+      {
+        environment: name,
+        status: flags.switches.has('--status'),
+        learningMode: learningMode as 'on' | 'off' | undefined,
+        start: flags.values.get('--start'),
+        duration: flags.values.get('--duration'),
+        samplePercent: flags.values.get('--sample-percent')
+      },
+      deps
+    );
+  }
   let plan;
   try {
     plan = buildPlan(name, flags.values.get('--account'));
