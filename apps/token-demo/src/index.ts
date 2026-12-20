@@ -1,4 +1,4 @@
-import { createHmac } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import type { TokenClaims } from '@vizoalica/event-contracts';
 
 export interface DemoTokenRequest {
@@ -33,7 +33,7 @@ export function createDemoIngestToken(request: DemoTokenRequest): string {
     iat: nowSeconds,
     nbf: nowSeconds,
     exp: nowSeconds + (request.ttlSeconds ?? 300),
-    jti: `demo_${nowSeconds}_${Math.random().toString(36).slice(2)}`,
+    jti: `demo_${nowSeconds}_${randomUUID()}`,
     max_events: request.maxEvents ?? 25
   };
   const signingInput = `${base64url({ alg: 'HS256', typ: 'JWT' })}.${base64url(claims)}`;
