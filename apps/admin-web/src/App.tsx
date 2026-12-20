@@ -98,7 +98,9 @@ function ManageRoute({ route }: { route: Route }) {
     case 'manage/websites/new':
       return <WebsiteAddPage />;
     case 'manage/websites/:id':
-      return <WebsitePage websiteId={websiteId} />;
+      return (
+        <WebsitePage websiteId={websiteId} {...(route.params ? { params: route.params } : {})} />
+      );
     case 'manage/websites/:id/edit':
       return <WebsiteEditPage websiteId={websiteId} />;
     case 'manage/websites/:id/install':

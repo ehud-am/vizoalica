@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
-import type { RankedResult } from '../api/local-operations.js';
+import type { GoalKind, RankedResult } from '../api/local-operations.js';
 import { formatNumber, formatShare } from '../format.js';
+import { SetGoalLink } from './SetGoalLink.js';
 
 export interface RankedRowLabel {
   name: string;
@@ -19,7 +20,8 @@ export function RankedList({
   describe = (label) => ({ name: label }),
   initialLimit = 10,
   showAll: forcedShowAll = false,
-  moreLink
+  moreLink,
+  goalKind
 }: {
   title: string;
   result: RankedResult;
@@ -29,6 +31,8 @@ export function RankedList({
   showAll?: boolean;
   /** When set, the full list lives elsewhere and a link replaces the inline expander. */
   moreLink?: { href: string; label: string };
+  /** When set, each row links to a new goal of this kind for the row's value. */
+  goalKind?: GoalKind;
 }) {
   const headingId = useId();
   const [expanded, setExpanded] = useState(false);
@@ -70,6 +74,7 @@ export function RankedList({
                         {label.secondary && (
                           <span className="secondary-text"> {label.secondary}</span>
                         )}
+                        {goalKind && <SetGoalLink kind={goalKind} target={item.label} />}
                         {showWebsite && item.website && (
                           <span className="secondary-text website-name"> · {item.website}</span>
                         )}

@@ -231,6 +231,9 @@ export interface RouteParams {
   source?: string;
   medium?: string;
   campaign?: string;
+  /** The goal form of a website opens with this kind and target filled in. */
+  goalKind?: string;
+  goalTarget?: string;
 }
 // The Worker refuses longer values, so an address carrying one is treated as carrying none.
 const PARAM_LIMITS = {
@@ -239,12 +242,15 @@ const PARAM_LIMITS = {
   event: 64,
   source: 64,
   medium: 64,
-  campaign: 64
+  campaign: 64,
+  goalKind: 8,
+  goalTarget: 1024
 } as const;
 const PARAM_NAMES: Partial<Record<RoutePath, readonly (keyof RouteParams)[]>> = {
   'analytics/actions': ['page', 'action'],
   'analytics/events': ['page', 'event'],
-  'analytics/campaigns': ['source', 'medium', 'campaign']
+  'analytics/campaigns': ['source', 'medium', 'campaign'],
+  'manage/websites/:id': ['goalKind', 'goalTarget']
 };
 
 /** Routes that appear in the primary navigation, in order. */
@@ -289,14 +295,19 @@ export function parseRoute(hash: string): Route {
     const pattern = route.path.split('/');
     if (!route.path.includes(':id') || pattern.length !== parts.length) continue;
     if (!pattern.every((segment, index) => segment === ':id' || segment === parts[index])) continue;
-    const raw = parts[pattern.indexOf(':id')]!;
+    const rawId = parts[pattern.indexOf(':id')]!;
     let websiteId = '';
     try {
-      websiteId = decodeURIComponent(raw);
+      websiteId = decodeURIComponent(rawId);
     } catch {
       return { path: DEFAULT_ROUTE };
     }
-    if (websiteId) return { path: route.path, websiteId };
+    if (websiteId) {
+      const allowed = PARAM_NAMES[route.path];
+      const params =
+        allowed && queryAt >= 0 ? parseParams(raw.slice(queryAt + 1), allowed) : undefined;
+      return { path: route.path, websiteId, ...(params ? { params } : {}) };
+    }
   }
   return { path: DEFAULT_ROUTE };
 }
@@ -329,7 +340,9 @@ export function hrefFor(path: RoutePath, websiteId?: string, params?: RouteParam
     params?.event ? `event=${encode(params.event)}` : '',
     params?.source ? `source=${encode(params.source)}` : '',
     params?.medium ? `medium=${encode(params.medium)}` : '',
-    params?.campaign ? `campaign=${encode(params.campaign)}` : ''
+    params?.campaign ? `campaign=${encode(params.campaign)}` : '',
+    params?.goalKind ? `goalKind=${encode(params.goalKind)}` : '',
+    params?.goalTarget ? `goalTarget=${encode(params.goalTarget)}` : ''
   ].filter(Boolean);
   return query.length ? `${base}?${query.join('&')}` : base;
 }

@@ -10,6 +10,8 @@ All notable changes to Vizoalica are documented in this file.
 - `vizoalica deploy <environment> --learning-mode on|off` (with `--start`, `--duration`, `--sample-percent`) prints the Worker
   variables to set, or remove, for learning mode. It changes nothing.
 
+- Console: a **Set goal** link beside each page, action and event in the Pages, Actions and Events reports opens the website's goal form with the kind and target filled in (#108).
+
 ### Removed
 
 - **Breaking, no redirects**: the standalone `vizoalica learning-mode` command. Use the `deploy` options above (#107).

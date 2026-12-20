@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { ActionReportRow, ActionTotal, ActionKind } from '../api/local-operations.js';
 import { formatNumber, formatShare } from '../format.js';
+import { SetGoalLink } from './SetGoalLink.js';
 import { hrefFor, type RouteParams } from '../router.js';
 
 const KIND_LABEL: Record<ActionKind, string> = { button: 'Button', link: 'Link', other: 'Other' };
@@ -51,6 +52,7 @@ export function ActionsTable({
                 </th>
                 <td>
                   <a href={actionsHref({ ...selection, action: row.action })}>{row.action}</a>
+                  <SetGoalLink kind="action" target={row.action} />
                   {row.destination && (
                     <span className="secondary-text" title={row.destination}>
                       {' '}
@@ -132,6 +134,7 @@ export function ActionTotalsTable({
               <tr key={`${entry.action}\u0000${entry.kind}`}>
                 <th scope="row">
                   <a href={actionsHref({ ...selection, action: entry.action })}>{entry.action}</a>
+                  <SetGoalLink kind="action" target={entry.action} />
                 </th>
                 <td>{KIND_LABEL[entry.kind]}</td>
                 <td className="numeric">{formatNumber(entry.count)}</td>

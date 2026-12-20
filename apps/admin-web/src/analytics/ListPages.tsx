@@ -14,6 +14,7 @@ export function PagesPage() {
             result={overview.rankings.pagePaths}
             countLabel="Page views"
             describe={describePage}
+            goalKind="page"
           />
         </div>
       )}
