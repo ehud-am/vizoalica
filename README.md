@@ -14,6 +14,18 @@
 
 **Live demo of every feature: [example.vizoalica.dev](https://example.vizoalica.dev).**
 
+<p align="center">
+  <img src="docs/assets/mcp-answer.png" alt="Claude Code answering “Why did traffic to the blog drop?” with numbers from the Vizoalica MCP server: page views fell 34%, most likely because a newsletter referrer stopped" width="900">
+</p>
+
+<p align="center"><strong>Your assistant answers from your own data (fictional demo data).</strong></p>
+
+<p align="center">
+  <img src="docs/assets/console-overview-light.png" alt="The Vizoalica console overview: page views and unique visitors over time, top pages, referrers, and countries, on sample data" width="900">
+</p>
+
+<p align="center"><strong>The console, on your computer (sample data).</strong></p>
+
 **Vizoalica** is an open-source (MIT) web and product analytics platform that you host yourself on
 Cloudflare Workers, D1, and R2. One script tag on your site sends privacy-filtered page views, clicks,
 and custom events to your own backend. A local console shows traffic over time, top pages, referrers,
@@ -182,12 +194,6 @@ visitors cannot be told apart. Details: [docs/operations/pixel.md](docs/operatio
 Open your site, then choose **Check now** on the website's Install page to see the page views arrive. Want to see the console with data before your own site is connected? From a source
 checkout, `pnpm vizoalica demo --env <name>` adds sample page views for a make-believe website
 (`pnpm vizoalica demo --env <name> --remove` deletes them).
-
-<p align="center">
-  <img src="docs/assets/console-overview-light.png" alt="The Vizoalica web analytics console showing 96 page views and 29 unique visitors from sample data" width="900">
-</p>
-
-_The console showing sample data sent through your own backend._
 
 If a step fails, see [troubleshooting](docs/operations/troubleshooting.md) and resume at that step. A
 signed-token website whose events are rejected with `invalid_signature` has a different
