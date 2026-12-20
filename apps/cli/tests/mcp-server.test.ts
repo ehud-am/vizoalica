@@ -788,3 +788,56 @@ describe('the vizoalica MCP server', () => {
     expect(JSON.stringify(page.messages)).toContain('For page /pricing');
   });
 });
+
+describe('skills served over MCP (Skills extension)', () => {
+  it('lists the skill with digests, serves every file, and declares the extension', async () => {
+    const { createHash } = await import('node:crypto');
+    const { resolve } = await import('node:path');
+    const { loadSkill } = await import('../src/mcp/skills.js');
+    const { z } = await import('zod');
+    const skill = loadSkill(resolve(__dirname, '../../../skills/vizoalica'))!;
+    expect(skill.name).toBe('vizoalica');
+    const { client } = await start({ server: { skills: [skill] } });
+    expect(client.getServerCapabilities()?.extensions).toHaveProperty(
+      'io.modelcontextprotocol/skills'
+    );
+    expect(client.getServerCapabilities()?.resources).toBeDefined();
+    const listed = (await client.request(
+      { method: 'skills/list' },
+      z.object({ skills: z.array(z.any()) }).passthrough()
+    )) as {
+      skills: Array<{
+        uri: string;
+        frontmatter: Record<string, string>;
+        resources: Array<{ uri: string; digest: string; size: number }>;
+      }>;
+    };
+    expect(listed.skills).toHaveLength(1);
+    const entry = listed.skills[0]!;
+    expect(entry.uri).toBe('skill://vizoalica/SKILL.md');
+    expect(entry.frontmatter.name).toBe('vizoalica');
+    expect(entry.resources.map((r) => r.uri)).toContain('skill://vizoalica/reference/crawl.md');
+    for (const file of entry.resources) {
+      const read = await client.readResource({ uri: file.uri });
+      const text = (read.contents[0] as { text: string }).text;
+      expect(`sha256:${createHash('sha256').update(text).digest('hex')}`).toBe(file.digest);
+      expect(Buffer.byteLength(text)).toBe(file.size);
+    }
+    const got = (await client.request(
+      { method: 'skills/get', params: { uri: entry.uri } },
+      z.object({ uri: z.string() }).passthrough()
+    )) as { uri: string };
+    expect(got.uri).toBe(entry.uri);
+    await expect(
+      client.request(
+        { method: 'skills/get', params: { uri: 'skill://nope/SKILL.md' } },
+        z.object({}).passthrough()
+      )
+    ).rejects.toThrow();
+  });
+
+  it('declares nothing when there is no skill', async () => {
+    const { client } = await start();
+    expect(client.getServerCapabilities()?.extensions).toBeUndefined();
+  });
+});

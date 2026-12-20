@@ -205,8 +205,10 @@ Let Claude, Codex, or Cursor answer questions about your analytics and the healt
 
 ```sh
 vizoalica mcp install --client claude-code      # or claude-desktop, codex, cursor
-vizoalica skill install --client claude-code    # or codex
 ```
+
+The MCP server also serves the Vizoalica skill, so clients that support skills over MCP need no second install.
+For other clients, run `vizoalica skill install --client claude-code` (or `codex`).
 
 The MCP server runs on your computer, works on every environment you have, names the environment in every
 answer, and never hands a secret to the AI client. See [Use Vizoalica with AI](docs/operations/ai.md).

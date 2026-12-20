@@ -20,11 +20,20 @@ You need the `vizoalica` command (`npm install -g vizoalica`) and at least one w
 
 ```sh
 vizoalica mcp install --client claude-code      # or claude-desktop, codex, cursor
+```
+
+The MCP server also serves the Vizoalica skill itself (the MCP
+[Skills extension](https://modelcontextprotocol.io/extensions/skills/overview)). A client that supports it
+lists the `vizoalica` skill from the server, so this one install is enough. Claude and Claude Code support it
+(a beta; on Team plans an admin enables it) as does VS Code 1.147 or later; the client asks you to approve the
+skill. For a client that does not, install the skill separately:
+
+```sh
 vizoalica skill install --client claude-code    # or codex
 ```
 
-From a source checkout, run the same commands as `pnpm vizoalica mcp install …` and `pnpm vizoalica skill
-install …`; the client then starts the server from the checkout.
+From a source checkout, run the same commands as `pnpm vizoalica mcp install …` (and `pnpm vizoalica skill
+install …`); the client then starts the server from the checkout.
 
 Restart the client. `vizoalica mcp install` adds a server named `vizoalica` to the client's MCP settings: for
 Claude Code it runs `claude mcp add --scope user`; for Claude Desktop, Codex, and Cursor it edits their settings
