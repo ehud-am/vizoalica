@@ -19,11 +19,12 @@ async function start(options: Parameters<typeof harness>[0] = {}) {
 }
 
 describe('the vizoalica MCP server', () => {
-  it('offers only read-only tools and the three prompts', async () => {
+  it('offers read-only tools, the one gated writer, and the three prompts', async () => {
     const { client } = await start();
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       'compare_periods',
+      'deploy_spec',
       'get_actions',
       'get_campaigns',
       'get_custom_events',
@@ -31,15 +32,18 @@ describe('the vizoalica MCP server', () => {
       'get_goals',
       'get_inventory',
       'get_rage_clicks',
+      'get_spec',
       'get_traffic_overview',
       'get_website_status',
       'list_environments',
       'list_websites',
-      'use_environment'
+      'use_environment',
+      'validate_spec'
     ]);
     for (const tool of tools) {
-      expect(tool.annotations?.readOnlyHint, tool.name).toBe(true);
-      expect(tool.annotations?.destructiveHint, tool.name).toBe(false);
+      const writes = tool.name === 'deploy_spec';
+      expect(tool.annotations?.readOnlyHint, tool.name).toBe(!writes);
+      expect(tool.annotations?.destructiveHint, tool.name).toBe(writes);
     }
     const { prompts } = await client.listPrompts();
     expect(prompts.map((prompt) => prompt.name).sort()).toEqual([

@@ -1,5 +1,5 @@
-/** A valid site profile, as an assistant would write it. */
-export const PROFILE = {
+/** A valid site spec, as an assistant would write it. */
+export const SPEC = {
   version: 1,
   site: {
     url: 'https://shop.example',

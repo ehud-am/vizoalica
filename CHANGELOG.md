@@ -4,6 +4,20 @@ All notable changes to Vizoalica are documented in this file.
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-21
+
+### Added
+
+- A site spec per website: `/vizoalica crawl <address>` crawls in the assistant, drafts a spec (what the site does,
+  pages, calls to action, funnels), asks the user questions, and deploys it to an environment after confirmation.
+  Migration 0014 (schema 14) stores one spec per website; deploying creates a goal per funnel step.
+- MCP tools `validate_spec`, `get_spec`, and `deploy_spec` (the only writing tool: it needs `confirmed`, and `replace`
+  when a spec exists). Console **Manage > Spec** shows a website's deployed spec.
+
+### Removed
+
+- **Breaking**: the `vizoalica crawl` command from 0.18 (its work moved into the assistant).
+
 ## [0.19.0] - 2026-12-20
 
 ### Added

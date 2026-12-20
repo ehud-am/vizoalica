@@ -33,9 +33,10 @@ import {
   type Target
 } from './environments.js';
 import { registerSkills, type Skill } from './skills.js';
+import { registerSpecTools } from './spec-tools.js';
 import { PRESETS, previousRange, resolveRange, type Range } from './range.js';
 
-export const SERVER_INSTRUCTIONS = `Vizoalica is self-hosted, privacy-first web analytics. These tools are read-only and return aggregates only (no visitor identifiers or raw events).
+export const SERVER_INSTRUCTIONS = `Vizoalica is self-hosted, privacy-first web analytics. These tools read aggregates only (no visitor identifiers or raw events); the one exception that writes is deploy_spec, which changes nothing until the user has said yes.
 
 This computer can have several environments (for example dev, stage, prod), each a separate backend with its own data. Every result starts with an "Environment:" line naming the environment it came from. Always tell the user which environment an answer is about, and say so again whenever it changes. Tools take an optional "environment"; without it they use this session's environment (see list_environments; change it with use_environment).
 
@@ -271,7 +272,7 @@ function availabilityText(state: string | undefined): string {
 const pageKey = (item: { label: string; website?: string }) =>
   item.website ? `${item.website} ${item.label}` : item.label;
 
-/** Builds the MCP server. It only reads: nothing here creates, changes, or deletes anything. */
+/** Builds the MCP server. Every tool reads, except deploy_spec, which writes only after the user confirms. */
 export function createMcpServer(deps: ServerDeps): McpServer {
   const server = new McpServer(
     { name: 'vizoalica', title: 'Vizoalica analytics', version: deps.version },
@@ -1076,6 +1077,17 @@ export function createMcpServer(deps: ServerDeps): McpServer {
         `For page ${args.page} in ${where(args)}, use get_actions with that page over the last 30 days. Name the environment and range, list the actions by use with visitors and the share of page views, and point out links or buttons that are rarely used.`
       )
   );
+
+  registerSpecTools(server, {
+    withTarget,
+    locate,
+    result,
+    failure,
+    names: () => envs.names(),
+    environmentArg,
+    projectArg,
+    websiteArg
+  });
 
   return server;
 }

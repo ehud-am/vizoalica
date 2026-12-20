@@ -51,6 +51,13 @@ export type FakeBackend = {
   writes?: Array<{ method: string; path: string; body: unknown }>;
   /** Goals and grouping rules the inventory reports as already set. */
   existing?: { goals?: unknown[]; groupingRules?: unknown[] };
+  /** Site specs by website id: the stored version and spec; a PUT replaces it. */
+  specs?: Record<
+    string,
+    { version: number; appliedAt: string; spec: unknown; renderedMd?: string }
+  >;
+  /** Answer the spec route as a Worker that predates it does, or refuse the write with a status. */
+  specRoute?: 'missing' | 403 | 409;
   /** Pixel path usage in the website status; absent unless the pixel is on. */
   pixelPaths?: { count: number; max: number; capReached: boolean };
 };
@@ -265,10 +272,32 @@ export function fakeWorkers(backends: Record<string, FakeBackend>) {
       });
     }
     const site =
-      /^\/v1\/admin\/projects\/([^/]+)\/sources\/([^/]+)(?:\/(inventory|labels|goals))?$/.exec(
+      /^\/v1\/admin\/projects\/([^/]+)\/sources\/([^/]+)(?:\/(inventory|labels|goals|spec))?$/.exec(
         path
       );
     if (site && (site[3] || init?.method === 'PATCH')) {
+      if (site[3] === 'spec') {
+        if (backend.specRoute === 'missing') return json({ error: 'not_found' }, 404);
+        const specs = (backend.specs ??= {});
+        if (init?.method === 'PUT') {
+          if (typeof backend.specRoute === 'number')
+            return json({ error: 'x', currentVersion: 1 }, backend.specRoute);
+          const body = JSON.parse(String(init.body));
+          (backend.writes ??= []).push({ method: 'PUT', path, body });
+          const current = specs[site[2]!]?.version ?? 0;
+          if (body.baseVersion !== current) return json({ error: 'version_conflict' }, 409);
+          specs[site[2]!] = {
+            version: current + 1,
+            appliedAt: '2026-12-20T00:00:00Z',
+            spec: body.spec
+          };
+          return json({ version: current + 1, contentHash: 'h' });
+        }
+        const stored = specs[site[2]!];
+        return json(
+          stored ? { ...stored, renderedMd: stored.renderedMd ?? '# Shop' } : { version: 0 }
+        );
+      }
       if (backend.noInventory && site[3] !== 'goals') return json({ error: 'not_found' }, 404);
       if (init?.method && init.method !== 'GET') {
         const body = init.body ? JSON.parse(String(init.body)) : undefined;

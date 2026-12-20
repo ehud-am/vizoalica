@@ -42,8 +42,8 @@ describe('GET /v1/admin/backend', () => {
     expect(await response.json()).toEqual({
       workerVersion: '0.6.4',
       schema: {
-        applied: 13,
-        expected: 13,
+        applied: 14,
+        expected: 14,
         appliedNames: [
           '0001_initial.sql',
           '0002_access_keys.sql',
@@ -57,7 +57,8 @@ describe('GET /v1/admin/backend', () => {
           '0010_pixel_path_expiry.sql',
           '0011_page_labels.sql',
           '0012_site_specs.sql',
-          '0013_drop_site_specs.sql'
+          '0013_drop_site_specs.sql',
+          '0014_site_specs.sql'
         ],
         status: 'current'
       },
