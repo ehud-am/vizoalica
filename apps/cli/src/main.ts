@@ -1,5 +1,4 @@
 import { makeTrace, noTrace, type Trace } from '../../local-ops-api/src/trace.js';
-import { crawlCommand } from './crawl-command.js';
 import { consoleCommand, type ConsoleDeps } from './console-command.js';
 import { deployCommand } from './deploy-command.js';
 import { envCommand, type EnvDeps } from './env-command.js';
@@ -57,9 +56,6 @@ export function help(): string {
     '  mcp install           Let an AI assistant (Claude, Codex, Cursor) read your analytics and health,',
     '                        read-only, across every environment [AI client]. Run "vizoalica mcp help"',
     '  skill install         Teach an AI assistant how Vizoalica works [AI client]. Run "vizoalica skill"',
-    '  crawl <command>       An AI assistant crawls your website and proposes its calls to action and funnels:',
-    '                        validate, plan [read-only]; render [this computer]; apply [backend].',
-    '                        Run "vizoalica crawl"',
     '  help                  Show this help; "vizoalica <command> --help" shows a command\'s help',
     '  --verbose             With any command: print what it is doing, for troubleshooting',
     '                        (never secrets)',
@@ -137,7 +133,6 @@ export async function main(args: readonly string[], deps: MainDeps): Promise<num
   if (command === 'deploy') return deploy(rest);
   if (command === 'mcp') return mcpCommand(rest, { ...deps, trace });
   if (command === 'skill') return skillCommand(rest, deps);
-  if (command === 'crawl') return crawlCommand(rest, { ...deps, trace });
   if (command === 'rotate')
     return rotateCommand(rest, { ...deps, trace, ...(deps.deployTestHooks ?? {}) });
   if (RETIRED[command]) {

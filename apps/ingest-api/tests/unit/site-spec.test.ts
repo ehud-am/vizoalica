@@ -3,26 +3,26 @@ import {
   funnelGoals,
   isSitePath,
   looksPrivate,
-  parseSiteProfile,
+  parseSiteSpec,
   planGoals,
-  renderSiteMarkdown
-} from '../src/crawl/site-profile.js';
-import { PROFILE } from './crawl-profile.js';
+  renderSpecMarkdown
+} from '../../src/spec/site-spec.js';
+import { SPEC } from './site-spec-fixture.js';
 
-const parse = (value: unknown) => parseSiteProfile(JSON.stringify(value));
+const parse = (value: unknown) => parseSiteSpec(JSON.stringify(value));
 const errorsOf = (value: unknown): string[] => {
   const result = parse(value);
   if (result.ok) throw new Error('expected errors');
   return result.errors;
 };
-const clone = () => structuredClone(PROFILE) as Record<string, any>;
+const clone = () => structuredClone(SPEC) as Record<string, any>;
 
-describe('site profile', () => {
-  it('accepts a complete profile and renders it in words', () => {
-    const result = parse(PROFILE);
+describe('site spec', () => {
+  it('accepts a complete spec and renders it in words', () => {
+    const result = parse(SPEC);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    const md = renderSiteMarkdown(result.profile);
+    const md = renderSpecMarkdown(result.spec);
     expect(md).toContain('# Shop');
     expect(md).toContain('### Trial (`trial`)');
     expect(md).toContain('| 1 | Start free trial | button | signup | `/pricing` | `/signup` |');
@@ -30,7 +30,7 @@ describe('site profile', () => {
     expect(md).toContain('Is the blog part of the main offer?');
   });
 
-  it('renders a profile with no funnels, calls to action or blocked pages', () => {
+  it('renders a spec with no funnels, calls to action or blocked pages', () => {
     const p = clone();
     p.funnels = [];
     p.ctas = [];
@@ -41,7 +41,7 @@ describe('site profile', () => {
     delete p.site.audience;
     const result = parse(p);
     if (!result.ok) throw new Error(result.errors.join());
-    const md = renderSiteMarkdown(result.profile);
+    const md = renderSpecMarkdown(result.spec);
     expect(md).toContain('None suggested.');
     expect(md).toContain('None found.');
     expect(md).toContain('not complete');
@@ -49,7 +49,7 @@ describe('site profile', () => {
   });
 
   it('refuses invalid JSON and the wrong version', () => {
-    expect(parseSiteProfile('{')).toEqual({ ok: false, errors: ['The file is not valid JSON.'] });
+    expect(parseSiteSpec('{')).toEqual({ ok: false, errors: ['The file is not valid JSON.'] });
     const p = clone();
     p.version = 2;
     expect(errorsOf(p)).toContain('version: must be 1.');
@@ -88,7 +88,7 @@ describe('site profile', () => {
     const r = clone();
     r.site.url = 'https://shop.example/docs/';
     const ok = parse(r);
-    expect(ok.ok && ok.profile.site.url).toBe('https://shop.example/docs/');
+    expect(ok.ok && ok.spec.site.url).toBe('https://shop.example/docs/');
   });
 
   it('checks types, enums, limits, and duplicates', () => {
@@ -161,9 +161,9 @@ describe('site profile', () => {
   });
 
   it('turns funnel steps into goals and plans only the new ones', () => {
-    const result = parse(PROFILE);
+    const result = parse(SPEC);
     if (!result.ok) throw new Error('invalid');
-    const drafts = funnelGoals(result.profile.funnels);
+    const drafts = funnelGoals(result.spec.funnels);
     expect(drafts).toEqual([
       { name: 'Trial: Pricing', kind: 'page', target: '/pricing' },
       { name: 'Trial: Start free trial', kind: 'action', target: 'Start free trial' },
@@ -179,7 +179,7 @@ describe('site profile', () => {
     );
     expect(full.problems[0]).toContain('limit is 20');
     expect(
-      funnelGoals([{ ...result.profile.funnels[0]!, name: 'N'.repeat(75) }])[0]!.name
+      funnelGoals([{ ...result.spec.funnels[0]!, name: 'N'.repeat(75) }])[0]!.name
     ).toHaveLength(80);
     expect(planGoals([], [drafts[0]!, drafts[0]!]).add).toHaveLength(1);
   });
@@ -187,10 +187,10 @@ describe('site profile', () => {
 
 describe('markdown cells', () => {
   it('escapes backslashes and pipes', () => {
-    const p = structuredClone(PROFILE) as Record<string, any>;
+    const p = structuredClone(SPEC) as Record<string, any>;
     p.pages[0].summary = 'a\\b | c';
     const result = parse(p);
     if (!result.ok) throw new Error(result.errors.join());
-    expect(renderSiteMarkdown(result.profile)).toContain('a\\\\b \\| c');
+    expect(renderSpecMarkdown(result.spec)).toContain('a\\\\b \\| c');
   });
 });

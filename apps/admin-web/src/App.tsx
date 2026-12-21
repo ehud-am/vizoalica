@@ -29,6 +29,7 @@ import {
   TrafficQualityPage
 } from './analytics/ListPages.js';
 import { OverviewPage } from './analytics/OverviewPage.js';
+import { SpecPage } from './manage/SpecPage.js';
 import { HealthPage } from './manage/HealthPage.js';
 import { InstallPage } from './manage/InstallPage.js';
 import { ProjectsPage } from './manage/ProjectsPage.js';
@@ -106,6 +107,8 @@ function ManageRoute({ route }: { route: Route }) {
       return <InstallPage websiteId={websiteId} />;
     case 'manage/health':
       return <HealthPage />;
+    case 'manage/spec':
+      return <SpecPage />;
     case 'manage/backend':
       // The backend's versions are the first section of Health; the old address still works.
       return <HealthPage />;

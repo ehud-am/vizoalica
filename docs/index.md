@@ -28,7 +28,7 @@ features:
   - title: Ask your AI assistant
     details: A local, read-only MCP server and skill for Claude Code, Claude Desktop, Codex, and Cursor. One command, <code>vizoalica mcp install</code>, sets it up, and every answer names the environment it came from. <a href="/operations/ai">How it works</a>.
   - title: It models your website
-    details: Ask your assistant to crawl your site with <code>/vizoalica crawl</code>. It browses read-only and proposes what the site does, its key calls to action, and funnels to model. You review it and turn the funnels you approve into goals. <a href="/operations/crawl">How crawling works</a>.
+    details: Ask your assistant to crawl your site with <code>/vizoalica crawl</code>. It browses read-only, drafts what the site does, its key calls to action, and funnels to model, asks you a few questions, and deploys the spec to an environment after you confirm. <a href="/operations/crawl">How crawling works</a>.
   - title: Your data, your account
     details: Vizoalica runs on Cloudflare Workers, D1, and R2 in your own account. There is no hosted service between you and your visitors’ data.
   - title: One script tag, no cookies
@@ -48,7 +48,7 @@ features:
 <div class="promo-steps">
   <div><strong>Self-deployed, your data stays yours</strong>Runs on Cloudflare Workers, D1, and R2 in your own account. No hosted service sits between you and your visitors, and nothing leaves your account.</div>
   <div><strong>Free to deploy, as often as you like</strong>MIT licensed, with no per-site or per-event fee from Vizoalica. Cloudflare bills only the usage in your own account. <a href="/operations/cost-model">Cost model</a></div>
-  <div><strong>It models your site, so people do not have to</strong>Instead of people reading every page to decide what to track, your assistant crawls the site read-only and proposes its key calls to action and funnels. You review the proposal and decide. <a href="/operations/crawl">How crawling works</a></div>
+  <div><strong>It models your site, so people do not have to</strong>Instead of people reading every page to decide what to track, your assistant crawls the site read-only, drafts its key calls to action and funnels with you, and deploys the spec after you confirm. <a href="/operations/crawl">How crawling works</a></div>
 </div>
 
 ## See it answer
@@ -79,7 +79,7 @@ vizoalica console
 
 ## Built in the open
 
-Vizoalica is [open source under the MIT license](https://github.com/ehud-am/vizoalica/blob/main/LICENSE). Read how it handles data in the [privacy defaults](/operations/privacy), what it costs to run in the [cost model](/operations/cost-model), and what changed in the [release notes](/releases/v0.19.0).
+Vizoalica is [open source under the MIT license](https://github.com/ehud-am/vizoalica/blob/main/LICENSE). Read how it handles data in the [privacy defaults](/operations/privacy), what it costs to run in the [cost model](/operations/cost-model), and what changed in the [release notes](/releases/v0.20.0).
 
 ## Help shape it
 

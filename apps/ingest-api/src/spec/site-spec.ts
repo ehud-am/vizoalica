@@ -1,11 +1,11 @@
 /**
- * The site profile: what an AI-driven crawl found out about a website (what it does, its pages, its
+ * The site spec: what an AI-driven crawl found out about a website (what it does, its pages, its
  * calls to action, and suggested funnels). A person reviews it; approved funnel steps become goals.
  * Everything here is deterministic: validation, privacy checks, rendering, and goal derivation.
  */
 
-export const PROFILE_FILE = 'site.json';
-export const SUMMARY_FILE = 'SITE.md';
+export const SPEC_FILE = 'spec.json';
+export const SPEC_MD_FILE = 'SPEC.md';
 export const MAX_GOALS = 20;
 
 export const PAGE_KINDS = [
@@ -41,8 +41,8 @@ export type CtaType = (typeof CTA_TYPES)[number];
 export type CtaIntent = (typeof CTA_INTENTS)[number];
 export type StepKind = (typeof STEP_KINDS)[number];
 
-export type ProfilePage = { path: string; title: string; kind: PageKind; summary: string };
-export type ProfileCta = {
+export type SpecPage = { path: string; title: string; kind: PageKind; summary: string };
+export type SpecCta = {
   id: string;
   label: string;
   type: CtaType;
@@ -56,9 +56,9 @@ export type ProfileCta = {
   reason: string;
 };
 export type FunnelStep = { label: string; kind: StepKind; target: string; cta?: string };
-export type ProfileFunnel = { id: string; name: string; rationale: string; steps: FunnelStep[] };
+export type SpecFunnel = { id: string; name: string; rationale: string; steps: FunnelStep[] };
 
-export type SiteProfile = {
+export type SiteSpec = {
   version: 1;
   site: { url: string; name: string; summary: string; audience: string; siteType: string };
   crawl: {
@@ -70,14 +70,14 @@ export type SiteProfile = {
     blocked: Array<{ path: string; reason: string }>;
     skipped: Array<{ path: string; reason: string }>;
   };
-  pages: ProfilePage[];
-  ctas: ProfileCta[];
-  funnels: ProfileFunnel[];
+  pages: SpecPage[];
+  ctas: SpecCta[];
+  funnels: SpecFunnel[];
   questions: string[];
 };
 
-export type ParsedProfile =
-  { ok: true; profile: SiteProfile; warnings: string[] } | { ok: false; errors: string[] };
+export type ParsedSpec =
+  { ok: true; spec: SiteSpec; warnings: string[] } | { ok: false; errors: string[] };
 
 export const LIMITS = { pages: 200, ctas: 150, funnels: 10, steps: 8, questions: 10, notes: 50 };
 
@@ -87,7 +87,7 @@ const SECRET_LIKE = /\b(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_
 const CONTROL = /[\u0000-\u001f\u007f]/;
 const ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
-/** A person's contact details or secrets must never be written into a profile. */
+/** A person's contact details or secrets must never be written into a spec. */
 export function looksPrivate(text: string): boolean {
   const phoneLike = (text.match(DIGIT_RUN) ?? []).some(
     (run) => run.replace(/\D/g, '').length >= 9 && !/^\d{4}-\d{2}-\d{2}/.test(run)
@@ -120,7 +120,7 @@ function text(
   else if (CONTROL.test(trimmed)) c.errors.push(`${where}: has control characters.`);
   else if (looksPrivate(trimmed))
     c.errors.push(
-      `${where}: looks like an email address, phone number, or secret; remove it (a profile never holds personal data).`
+      `${where}: looks like an email address, phone number, or secret; remove it (a spec never holds personal data).`
     );
   return trimmed;
 }
@@ -190,8 +190,8 @@ function siteUrl(c: Collector, where: string, value: unknown): string {
   }
 }
 
-/** Parses and checks a profile file. Reports every problem at once. */
-export function parseSiteProfile(source: string): ParsedProfile {
+/** Parses and checks a spec file. Reports every problem at once. */
+export function parseSiteSpec(source: string): ParsedSpec {
   let raw: unknown;
   try {
     raw = JSON.parse(source);
@@ -204,7 +204,7 @@ export function parseSiteProfile(source: string): ParsedProfile {
 
   const site = record(file.site);
   const crawl = record(file.crawl);
-  const profile: SiteProfile = {
+  const spec: SiteSpec = {
     version: 1,
     site: {
       url: siteUrl(c, 'site.url', site.url),
@@ -227,18 +227,18 @@ export function parseSiteProfile(source: string): ParsedProfile {
     funnels: [],
     questions: []
   };
-  if (!profile.crawl.startedAt || !Number.isFinite(Date.parse(profile.crawl.startedAt)))
+  if (!spec.crawl.startedAt || !Number.isFinite(Date.parse(spec.crawl.startedAt)))
     c.errors.push('crawl.startedAt: must be a date and time.');
   for (const key of ['pagesVisited', 'limit'] as const) {
     const n = crawl[key];
     if (typeof n !== 'number' || !Number.isInteger(n) || n < 0 || n > 10000)
       c.errors.push(`crawl.${key}: must be a whole number.`);
-    else profile.crawl[key] = n;
+    else spec.crawl[key] = n;
   }
   for (const key of ['blocked', 'skipped'] as const) {
     for (const [i, item] of list(c, `crawl.${key}`, crawl[key], LIMITS.pages).entries()) {
       const entry = record(item);
-      profile.crawl[key].push({
+      spec.crawl[key].push({
         path: path(c, `crawl.${key} #${i + 1} path`, entry.path),
         reason: text(c, `crawl.${key} #${i + 1} reason`, entry.reason, 200)
       });
@@ -249,7 +249,7 @@ export function parseSiteProfile(source: string): ParsedProfile {
   for (const [i, item] of list(c, 'pages', file.pages, LIMITS.pages).entries()) {
     const entry = record(item);
     const where = `pages #${i + 1}`;
-    const page: ProfilePage = {
+    const page: SpecPage = {
       path: path(c, `${where} path`, entry.path),
       title: text(c, `${where} title`, entry.title, 120),
       kind: oneOf(c, `${where} kind`, entry.kind, PAGE_KINDS),
@@ -257,10 +257,10 @@ export function parseSiteProfile(source: string): ParsedProfile {
     };
     if (paths.has(page.path)) c.errors.push(`${where}: path ${page.path} is listed twice.`);
     paths.add(page.path);
-    profile.pages.push(page);
+    spec.pages.push(page);
   }
-  if (profile.pages.length === 0) c.errors.push('pages: list at least the home page.');
-  if (profile.crawl.pagesVisited < profile.pages.length)
+  if (spec.pages.length === 0) c.errors.push('pages: list at least the home page.');
+  if (spec.crawl.pagesVisited < spec.pages.length)
     c.warnings.push('crawl.pagesVisited is lower than the number of pages listed.');
 
   const ctaIds = new Set<string>();
@@ -278,7 +278,7 @@ export function parseSiteProfile(source: string): ParsedProfile {
       entry.target === null || entry.target === undefined
         ? null
         : path(c, `${where} target`, entry.target);
-    const cta: ProfileCta = {
+    const cta: SpecCta = {
       id,
       label: text(c, `${where} label`, entry.label, 80),
       type: oneOf(c, `${where} type`, entry.type, CTA_TYPES),
@@ -290,7 +290,7 @@ export function parseSiteProfile(source: string): ParsedProfile {
     };
     if (cta.page && !paths.has(cta.page))
       c.warnings.push(`${where}: page ${cta.page} is not in the pages list.`);
-    profile.ctas.push(cta);
+    spec.ctas.push(cta);
   }
 
   const funnelIds = new Set<string>();
@@ -301,7 +301,7 @@ export function parseSiteProfile(source: string): ParsedProfile {
     if (!id) c.errors.push(`${where} id: lowercase letters, digits and dashes, up to 40.`);
     if (funnelIds.has(id)) c.errors.push(`${where}: id ${id} is used twice.`);
     funnelIds.add(id);
-    const funnel: ProfileFunnel = {
+    const funnel: SpecFunnel = {
       id,
       name: text(c, `${where} name`, entry.name, 60),
       rationale: text(c, `${where} rationale`, entry.rationale, 300),
@@ -321,41 +321,41 @@ export function parseSiteProfile(source: string): ParsedProfile {
       if (cta !== undefined && !ctaIds.has(cta)) c.errors.push(`${at}: cta ${cta} is not in ctas.`);
       funnel.steps.push({ label, kind, target, ...(cta !== undefined ? { cta } : {}) });
     }
-    profile.funnels.push(funnel);
+    spec.funnels.push(funnel);
   }
 
   for (const [i, q] of list(c, 'questions', file.questions, LIMITS.questions).entries())
-    profile.questions.push(text(c, `questions #${i + 1}`, q, 300));
+    spec.questions.push(text(c, `questions #${i + 1}`, q, 300));
 
   return c.errors.length > 0
     ? { ok: false, errors: c.errors }
-    : { ok: true, profile, warnings: c.warnings };
+    : { ok: true, spec, warnings: c.warnings };
 }
 
 const escapeCell = (value: string): string =>
   value.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\s+/g, ' ');
 
-/** The profile in plain words, for review. Generated; never edit it by hand. */
-export function renderSiteMarkdown(profile: SiteProfile): string {
+/** The spec in plain words, for review. Generated; never edit it by hand. */
+export function renderSpecMarkdown(spec: SiteSpec): string {
   const out: string[] = [];
   out.push(
-    `# ${profile.site.name}`,
+    `# ${spec.site.name}`,
     '',
     '<!-- Generated by `vizoalica crawl render` from site.json. Edit site.json, not this file. -->',
     '',
-    `${profile.site.summary}`,
+    `${spec.site.summary}`,
     '',
-    `- Address: ${profile.site.url}`,
-    `- Type: ${profile.site.siteType}`
+    `- Address: ${spec.site.url}`,
+    `- Type: ${spec.site.siteType}`
   );
-  if (profile.site.audience) out.push(`- Audience: ${profile.site.audience}`);
+  if (spec.site.audience) out.push(`- Audience: ${spec.site.audience}`);
   out.push(
-    `- Crawl: ${profile.crawl.pagesVisited} pages visited of at most ${profile.crawl.limit}, ${profile.crawl.complete ? 'complete' : 'not complete'}, started ${profile.crawl.startedAt}`,
+    `- Crawl: ${spec.crawl.pagesVisited} pages visited of at most ${spec.crawl.limit}, ${spec.crawl.complete ? 'complete' : 'not complete'}, started ${spec.crawl.startedAt}`,
     ''
   );
   out.push('## Funnels to model', '');
-  if (profile.funnels.length === 0) out.push('None suggested.', '');
-  for (const funnel of profile.funnels) {
+  if (spec.funnels.length === 0) out.push('None suggested.', '');
+  for (const funnel of spec.funnels) {
     out.push(`### ${funnel.name} (\`${funnel.id}\`)`, '', funnel.rationale, '');
     funnel.steps.forEach((step, index) =>
       out.push(`${index + 1}. ${step.label}: ${step.kind} \`${step.target}\``)
@@ -363,35 +363,33 @@ export function renderSiteMarkdown(profile: SiteProfile): string {
     out.push('');
   }
   out.push('## Calls to action', '');
-  if (profile.ctas.length === 0) out.push('None found.', '');
+  if (spec.ctas.length === 0) out.push('None found.', '');
   else {
     out.push(
       '| Priority | Label | Type | Intent | Seen on | Goes to |',
       '| --- | --- | --- | --- | --- | --- |'
     );
-    for (const cta of [...profile.ctas].sort((a, b) => a.priority - b.priority))
+    for (const cta of [...spec.ctas].sort((a, b) => a.priority - b.priority))
       out.push(
         `| ${cta.priority} | ${escapeCell(cta.label)} | ${cta.type} | ${cta.intent} | \`${cta.page}\` | ${cta.target ? `\`${cta.target}\`` : ''} |`
       );
     out.push('');
   }
   out.push('## Pages', '', '| Path | Kind | Title | What it is |', '| --- | --- | --- | --- |');
-  for (const page of profile.pages)
+  for (const page of spec.pages)
     out.push(
       `| \`${page.path}\` | ${page.kind} | ${escapeCell(page.title)} | ${escapeCell(page.summary)} |`
     );
   out.push('');
-  if (profile.crawl.blocked.length || profile.crawl.skipped.length) {
+  if (spec.crawl.blocked.length || spec.crawl.skipped.length) {
     out.push('## Not crawled', '');
-    for (const item of profile.crawl.blocked)
-      out.push(`- \`${item.path}\` blocked: ${item.reason}`);
-    for (const item of profile.crawl.skipped)
-      out.push(`- \`${item.path}\` skipped: ${item.reason}`);
+    for (const item of spec.crawl.blocked) out.push(`- \`${item.path}\` blocked: ${item.reason}`);
+    for (const item of spec.crawl.skipped) out.push(`- \`${item.path}\` skipped: ${item.reason}`);
     out.push('');
   }
-  if (profile.questions.length) {
+  if (spec.questions.length) {
     out.push('## Questions for you', '');
-    for (const q of profile.questions) out.push(`- ${q}`);
+    for (const q of spec.questions) out.push(`- ${q}`);
     out.push('');
   }
   return out.join('\n');
@@ -400,7 +398,7 @@ export function renderSiteMarkdown(profile: SiteProfile): string {
 export type GoalDraft = { name: string; kind: 'page' | 'action' | 'event'; target: string };
 
 /** One goal per funnel step, named "<funnel>: <step>" (80 characters at most). */
-export function funnelGoals(funnels: readonly ProfileFunnel[]): GoalDraft[] {
+export function funnelGoals(funnels: readonly SpecFunnel[]): GoalDraft[] {
   const goals: GoalDraft[] = [];
   for (const funnel of funnels)
     for (const step of funnel.steps) {

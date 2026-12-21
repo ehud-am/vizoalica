@@ -9,7 +9,7 @@ assistant two things:
 - **A skill** that teaches the assistant how Vizoalica works: its data, setup, health, operations, and
   troubleshooting.
 
-Both are **read-only**. Nothing they do creates, changes, or deletes anything, and your secrets never reach the
+Both are **read-only**, with one exception: after a crawl you can have the assistant deploy a reviewed site spec to an environment, and only after you say yes (see [Crawl your website](/operations/crawl)). Nothing else they do creates, changes, or deletes anything, and your secrets never reach the
 AI client: the server uses the credentials in `~/.config/vizoalica/environments.json` (or OneCLI) itself and
 returns only results.
 
@@ -63,24 +63,26 @@ Environment: prod (admin, https://analytics.example.com; default: the one last u
 
 ## What the assistant can read
 
-| Tool                     | What it answers                                                                                                                                          |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list_environments`      | Every environment, whether it works, which one this conversation uses                                                                                    |
-| `use_environment`        | Switch this conversation's environment                                                                                                                   |
-| `get_environment_status` | Role and scope, Worker and database versions against this package, database and storage health                                                           |
-| `list_websites`          | Projects and websites                                                                                                                                    |
-| `get_website_status`     | Collection and configuration status, how many addresses are excluded and how many events that dropped, plus the console's install check of the live site |
-| `get_traffic_overview`   | Page views, visitors, trend, top pages (with each page's website), referrers, countries, devices                                                         |
-| `compare_periods`        | A period against the one before, with the pages that changed most                                                                                        |
-| `get_actions`            | Clicks on buttons and links, by page                                                                                                                     |
-| `get_custom_events`      | Custom events: count, visitors, trend, pages, and property values                                                                                        |
-| `get_campaigns`          | Which tagged links (UTM source, medium, campaign) brought visitors, with a trend and top pairs                                                           |
-| `get_rage_clicks`        | Buttons and links clicked repeatedly in quick succession: bursts per control and page, with all clicks on the control and the trend                      |
-| `get_goals`              | Conversions of a website's goals (page view, click, or event): conversions, visitors, rate, and trend                                                    |
-| `get_inventory`          | What a website collected (pages, actions, events, referrers, counts) and its current names, rules and goals, for [crawling](/operations/crawl)           |
+| Tool                        | What it answers                                                                                                                                                                                                                     |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_environments`         | Every environment, whether it works, which one this conversation uses                                                                                                                                                               |
+| `use_environment`           | Switch this conversation's environment                                                                                                                                                                                              |
+| `get_environment_status`    | Role and scope, Worker and database versions against this package, database and storage health                                                                                                                                      |
+| `list_websites`             | Projects and websites                                                                                                                                                                                                               |
+| `get_website_status`        | Collection and configuration status, how many addresses are excluded and how many events that dropped, plus the console's install check of the live site                                                                            |
+| `get_traffic_overview`      | Page views, visitors, trend, top pages (with each page's website), referrers, countries, devices                                                                                                                                    |
+| `compare_periods`           | A period against the one before, with the pages that changed most                                                                                                                                                                   |
+| `get_actions`               | Clicks on buttons and links, by page                                                                                                                                                                                                |
+| `get_custom_events`         | Custom events: count, visitors, trend, pages, and property values                                                                                                                                                                   |
+| `get_campaigns`             | Which tagged links (UTM source, medium, campaign) brought visitors, with a trend and top pairs                                                                                                                                      |
+| `get_rage_clicks`           | Buttons and links clicked repeatedly in quick succession: bursts per control and page, with all clicks on the control and the trend                                                                                                 |
+| `get_goals`                 | Conversions of a website's goals (page view, click, or event): conversions, visitors, rate, and trend                                                                                                                               |
+| `validate_spec`, `get_spec` | Check a site spec without touching an environment; read the spec stored for a website, for [crawling](/operations/crawl)                                                                                                            |
+| `deploy_spec`               | The only tool that writes: stores a reviewed site spec for a website and creates goals for its funnel steps. It does nothing until you confirm, and asks again before replacing a spec. Needs an administrator or website owner key |
+| `get_inventory`             | What a website collected (pages, actions, events, referrers, counts) and its current names, rules and goals, for [crawling](/operations/crawl)                                                                                      |
 
-The skill also adds `/vizoalica crawl <address>`: the assistant browses a website read-only and proposes its calls
-to action and funnels as a profile file for you to review; see [Crawl your website](/operations/crawl).
+The skill also adds `/vizoalica crawl <address>`: the assistant browses a website read-only, drafts a site spec with
+you, and deploys it to an environment after you confirm; see [Crawl your website](/operations/crawl).
 
 Projects and websites can be named by name or id. Ranges are UTC and at most 30 days per call, the same limit as
 the console. An owner or analyst access key sees exactly what it sees in the console, nothing more. There are also
