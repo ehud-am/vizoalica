@@ -58,8 +58,10 @@ digest the other reports already use.
 
 ## Not in this release
 
-Conversions by referrer or campaign, funnels (steps in order), and goal management from the command line. The
+Conversions by referrer or campaign, and goal management from the command line. The
 admin API above is available for pipelines.
+
+Steps in order, per visitor, are in [Funnels](/operations/funnels).
 
 ## Update the backend
 

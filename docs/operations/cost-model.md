@@ -55,6 +55,10 @@ The last two rows are coalesced across an entire ingested batch (an ingest reque
 multiple events): a batch of 25 page-view events writes roughly `14 × 25 + 2 = 352` rows, not
 `16 × 25 = 400` - the watermark and nonce-clear statements do not scale with batch size.
 
+A website with a deployed spec that has tracked funnels adds, per event that matches a funnel step, at most one
+row write per matching step in `funnel_progress` (one insert for the first step, one update for later steps). The
+daily job turns these into a few `funnel_daily` rows per funnel, channel and step, and deletes the tokens.
+
 ## Writes per accepted action event
 
 An action (a click on a button or link, version 0.6) writes fewer rows than a page view because it

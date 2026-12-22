@@ -45,6 +45,12 @@ What this means for reports:
   several days adds up each day's visitors.
 - Several people behind one IP address with the same browser version count as one visitor.
 
+If a website has a deployed spec with tracked funnels, the backend also keeps a second one-way hash per visitor and
+funnel for the current day, only to count how many visitors passed each step in order (see
+[Funnels](funnels.md) and the [privacy review](../privacy/funnels-review.md)). It is not stored for visitors who
+denied consent or for bot traffic, it is turned into counts by the next daily job (at most about 27 hours), and no
+report or tool ever shows it.
+
 A signed-token website can still pass its own visitor identifier in the token (`visitor_id`), for
 example for signed-in users. Reports show that as a separate identity mode.
 
