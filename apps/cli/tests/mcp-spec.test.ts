@@ -186,4 +186,53 @@ describe('site spec tools', () => {
       }
     }
   });
+
+  it('compares a new crawl with the deployed spec and shows the changes in the deploy plan', async () => {
+    const backends = defaultBackends();
+    backends.prod!.specs = { s1: { version: 2, appliedAt: '2026-12-01T00:00:00Z', spec: spec() } };
+    const h = await start({ backends });
+    const next = spec() as Record<string, any>;
+    next.ctas[0].label = 'Start your trial';
+    next.pages.push({ path: '/about', title: 'About', kind: 'content', summary: 'New.' });
+    next.crawl.pagesVisited = 4;
+    const compared = await h.call('compare_spec', { ...target, spec: next });
+    expect(compared.isError).toBe(false);
+    expect(compared.text).toContain('compared with deployed spec version 2');
+    expect(compared.text).toContain('page /about');
+    expect(compared.text).toContain('renamed "Start free trial" to "Start your trial"');
+    expect(compared.data!.deployedVersion).toBe(2);
+    const plan = await h.call('deploy_spec', { ...target, spec: next });
+    expect(plan.text).toContain('Changes from the deployed spec');
+    expect(plan.data!.changes).toBeTruthy();
+    expect(backends.prod!.writes ?? []).toEqual([]);
+    const same = await h.call('compare_spec', { ...target, spec: spec() });
+    expect(same.text).toContain('no changes from deployed spec version 2');
+  });
+
+  it('says there is nothing to compare when no spec is deployed, and reports funnel steps to check', async () => {
+    const h = await start();
+    const next = spec() as Record<string, any>;
+    next.pages = next.pages.filter((p: { path: string }) => p.path !== '/pricing');
+    const none = await h.call('compare_spec', { ...target, spec: next });
+    expect(none.text).toContain('no deployed spec');
+    expect((none.data!.brokenSteps as unknown[]).length).toBe(1);
+    const checked = await h.call('validate_spec', { spec: next });
+    expect(checked.text).toContain('Funnel steps to check: trial step 1');
+  });
+
+  it('refuses to compare an invalid spec, and reports an unreadable deployed spec', async () => {
+    const backends = defaultBackends();
+    const h = await start({ backends });
+    const bad = await h.call('compare_spec', { ...target, spec: { ...spec(), version: 2 } });
+    expect(bad.isError).toBe(true);
+    expect(bad.text).toContain('The spec is not valid');
+    backends.prod!.specs = {
+      s1: { version: 4, appliedAt: '2026-12-01T00:00:00Z', spec: { x: 1 } }
+    };
+    const unreadable = await h.call('compare_spec', { ...target, spec: spec() });
+    expect(unreadable.isError).toBe(true);
+    expect(unreadable.text).toContain('could not be read');
+    const plan = await h.call('deploy_spec', { ...target, spec: spec() });
+    expect(plan.data!.changes).toBeUndefined();
+  });
 });
