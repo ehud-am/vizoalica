@@ -219,4 +219,20 @@ describe('site spec tools', () => {
     const checked = await h.call('validate_spec', { spec: next });
     expect(checked.text).toContain('Funnel steps to check: trial step 1');
   });
+
+  it('refuses to compare an invalid spec, and reports an unreadable deployed spec', async () => {
+    const backends = defaultBackends();
+    const h = await start({ backends });
+    const bad = await h.call('compare_spec', { ...target, spec: { ...spec(), version: 2 } });
+    expect(bad.isError).toBe(true);
+    expect(bad.text).toContain('The spec is not valid');
+    backends.prod!.specs = {
+      s1: { version: 4, appliedAt: '2026-12-01T00:00:00Z', spec: { x: 1 } }
+    };
+    const unreadable = await h.call('compare_spec', { ...target, spec: spec() });
+    expect(unreadable.isError).toBe(true);
+    expect(unreadable.text).toContain('could not be read');
+    const plan = await h.call('deploy_spec', { ...target, spec: spec() });
+    expect(plan.data!.changes).toBeUndefined();
+  });
 });

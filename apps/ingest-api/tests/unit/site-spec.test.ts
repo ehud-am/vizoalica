@@ -431,4 +431,194 @@ describe('markdown cells', () => {
       expect(renderDiffMarkdown(diff)).toContain('not re-checked');
     });
   });
+
+  describe('more branches', () => {
+    const parsed = (value: unknown) => {
+      const r = parse(value);
+      if (!r.ok) throw new Error(r.errors.join());
+      return r.spec;
+    };
+
+    it('reports every kind of change between two crawls', () => {
+      const before = clone();
+      before.events = [
+        {
+          id: 'old',
+          name: 'old_event',
+          description: 'x',
+          funnel: 'trial',
+          step: 1,
+          properties: [],
+          placement: 'y'
+        }
+      ];
+      before.funnels.push({
+        id: 'gone',
+        name: 'Gone',
+        rationale: 'x',
+        steps: [
+          { label: 'A', kind: 'page', target: '/' },
+          { label: 'B', kind: 'page', target: '/pricing' }
+        ]
+      });
+      before.crawl.scope = {
+        maxPages: 10,
+        maxDepth: 1,
+        include: [],
+        exclude: [],
+        robots: false,
+        sitemap: false
+      };
+      const after = clone();
+      after.events = [
+        {
+          id: 'new',
+          name: 'new_event',
+          description: 'x',
+          funnel: 'trial',
+          step: 1,
+          properties: [
+            { name: 'n', type: 'number', description: 'a' },
+            { name: 'b', type: 'boolean', description: 'b' }
+          ],
+          placement: 'y'
+        }
+      ];
+      after.pages = [after.pages[0], { path: '/new', title: 'Fresh', kind: 'other', summary: 's' }];
+      after.pages.push({ ...before.pages[1], title: 'Plans', kind: 'product' });
+      after.ctas = [{ ...after.ctas[0], target: null, priority: 3 }];
+      after.funnels[0] = {
+        ...after.funnels[0],
+        name: 'Trial 2',
+        priority: 1,
+        track: false,
+        steps: [...after.funnels[0].steps].reverse()
+      };
+      after.funnels = [
+        after.funnels[0],
+        {
+          id: 'fresh',
+          name: 'Fresh',
+          rationale: 'x',
+          steps: [
+            { label: 'A', kind: 'page', target: '/' },
+            { label: 'B', kind: 'page', target: '/pricing' }
+          ]
+        }
+      ];
+      const text = renderDiffMarkdown(diffSpecs(parsed(before), parsed(after)));
+      expect(text).toContain('page /signup: Sign up');
+      expect(text).toContain('page /new: Fresh');
+      expect(text).toContain('Pricing (pricing) is now Plans (product)');
+      expect(text).toContain('call to action "See pricing"');
+      expect(text).toContain('now goes to no visible target (was /signup)');
+      expect(text).toContain('priority 1 to 3');
+      expect(text).toContain('funnel Gone');
+      expect(text).toContain('funnel Fresh: 2 steps');
+      expect(text).toContain('renamed from Trial');
+      expect(text).toContain('no longer tracked');
+      expect(text).toContain('steps reordered');
+      expect(text).toContain('suggested event old_event');
+      expect(text).toContain('suggested event new_event');
+      expect(text).toContain('the scope differs from the last crawl');
+      const none = diffSpecs(parsed(after), parsed(before));
+      expect(renderDiffMarkdown(none)).toContain('now tracked');
+      expect(renderDiffMarkdown(none)).toContain('a scope is now recorded');
+    });
+
+    it('notes a path that is untracked when re-checking, and a page that was added back', () => {
+      const before = clone();
+      const after = clone();
+      after.crawl.blocked = [{ path: '/signup', reason: 'login wall' }];
+      after.pages = after.pages.slice(0, 2);
+      const diff = diffSpecs(parsed(before), parsed(after));
+      expect(renderDiffMarkdown(diff)).toContain('page /signup: not re-checked');
+    });
+
+    it('renders events and flows with every optional part missing', () => {
+      const p = clone();
+      p.funnels[0].steps[2].target = 'done_event';
+      p.events = [
+        {
+          id: 'e',
+          name: 'done_event',
+          description: 'Done.',
+          funnel: 'trial',
+          step: 3,
+          properties: [
+            { name: 'amount', type: 'number', description: 'n' },
+            { name: 'paid', type: 'boolean', description: 'b' }
+          ],
+          placement: 'After payment.'
+        },
+        {
+          id: 'f',
+          name: 'plain_event',
+          description: 'Plain.',
+          funnel: 'trial',
+          step: 1,
+          properties: [],
+          placement: 'Anywhere.'
+        }
+      ];
+      p.flows = [
+        {
+          id: 'f1',
+          name: 'Flow',
+          testSite: 'https://staging.shop.example',
+          approved: false,
+          steps: [{ label: 'Go', action: 'visit', target: '/', data: 'none' }],
+          success: { kind: 'event', target: 'ok', label: 'OK' },
+          failures: [],
+          cleanup: 'None needed.'
+        }
+      ];
+      const md = renderSpecMarkdown(parsed(p));
+      expect(md).toContain('amount: 0, paid: true');
+      expect(md).toContain("window.vizoalica?.track('plain_event');");
+      expect(md).not.toContain('Feeds funnel');
+    });
+
+    it('reports malformed events, flows and scope entries', () => {
+      const p = clone();
+      p.crawl.scope = 5;
+      p.events = [
+        { id: 'BAD', name: 'a', funnel: 'trial', step: 'x', properties: [{ name: 'Bad Name' }] },
+        { id: 'BAD', name: 'a', funnel: 'trial', step: 1 },
+        'nope'
+      ];
+      p.flows = [
+        { id: 'BAD', funnel: 'nope', steps: [], success: {}, failures: [{}] },
+        { id: 'BAD', approved: true, testSite: 'x', steps: [{}], success: { kind: 'page' } }
+      ];
+      const errors = errorsOf(p).join('\n');
+      expect(errors).toContain('events #1 id');
+      expect(errors).toContain('event name a is used twice');
+      expect(errors).toContain('events #1 step');
+      expect(errors).toContain('events #1 property 1 name');
+      expect(errors).toContain('flows #1 approved');
+      expect(errors).toContain('flows #1 funnel: nope');
+      expect(errors).toContain('flows #1 steps: at least 1');
+      expect(errors).toContain('flows #2 id');
+      expect(errors).toContain('flows #2 testSite');
+    });
+
+    it('treats a scope with a missing list and a limit mismatch as notes', () => {
+      const p = clone();
+      p.crawl.limit = 10;
+      p.crawl.scope = { maxPages: 2, maxDepth: 1, robots: true, sitemap: false };
+      const r = parse(p);
+      if (!r.ok) throw new Error(r.errors.join());
+      expect(r.warnings.join(' ')).toContain('crawl.limit differs');
+      expect(r.warnings.join(' ')).toContain('the scope allows 2');
+      expect(renderSpecMarkdown(r.spec)).toContain('include everything; exclude nothing');
+      expect(renderSpecMarkdown(r.spec)).toContain('sitemap not used');
+    });
+
+    it('matches a root pattern and escapes regex characters', () => {
+      expect(matchesPattern('/', '/anything')).toBe(true);
+      expect(matchesPattern('/a.b*', '/a.bc')).toBe(true);
+      expect(matchesPattern('/a.b*', '/axbc')).toBe(false);
+    });
+  });
 });
