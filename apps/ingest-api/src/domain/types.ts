@@ -117,6 +117,8 @@ export interface FunnelsReport {
   range: AnalyticsRange;
   /** False when the website has no deployed spec or the spec has no funnels. */
   hasFunnels: boolean;
+  /** Funnels in the spec that are switched off (`track: false`), so none of their counts exist. */
+  switchedOff: number;
   funnels: FunnelResult[];
   availability: AnalyticsOverview['availability'];
 }

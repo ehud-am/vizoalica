@@ -10,7 +10,7 @@ Show where visitors go through each spec funnel and where they leave: entry chan
 - New table `funnel_progress` (migration 0015, schema 15): website, funnel id, day, visitor-day token, furthest step, entry channel. One row per visitor-day-funnel.
 - At ingest, an event matching step N advances a token only if it is at step N-1 (first step starts it). Strict order, same day only.
 - Token: first 16 hex of the existing daily visitor identifier (HMAC of address + UA under the per-day salt). Same construction as v0.17 `visitorDay`. Unlinkable across days and websites once the salt is deleted.
-- Daily job (same one that deletes salts): roll rows into `funnel_daily` (website, funnel, day, channel, step, visitors), then delete all token rows for that day. Tokens live < ~1 day; only counts are kept (32 days, like other aggregates).
+- Daily job (same one that deletes salts): roll rows into `funnel_daily` (website, funnel, day, channel, step, visitors), then delete all token rows for that day. Tokens live until the next daily job (at most about 27 hours; the salt goes in the same run); only counts are kept (32 days, like other aggregates).
 - Entry channel: existing bounded grouping (direct, search, social, referrer domain, campaign). No new visitor data.
 - Small-count rule: suppress channel splits with < 3 visitors (merge into "Other").
 
@@ -23,7 +23,7 @@ Show where visitors go through each spec funnel and where they leave: entry chan
 - Admin API: GET funnel report (website, funnel id, range) -> nodes/links with visitor counts.
 - Console: Analytics > Funnels. Sankey per funnel (channel -> steps -> exit), step conversion %, range picker, empty/not-enough-data state, link to Manage > Spec.
 - Chart: custom SVG (no new dependency; recharts 3 has Sankey but little control over exit nodes) [guess]. Accessible table alternative, colors via dataviz palette, light/dark.
-- MCP: read-only `get_funnel_report` (website, funnel, range). Skill reference updated.
+- MCP: read-only `get_funnels` (website, funnel, range). Skill reference updated.
 - Docs: operations/funnels.md, goals.md "Not in this release" updated, privacy review, release notes.
 
 ## Out of scope
@@ -42,3 +42,4 @@ Branch, spec + tasks, migration 0015, Worker ingest + daily rollup, API, console
 - Tokens are written only for tracked funnels of a deployed spec, best effort: a failure never fails an ingestion.
 - Report counts are by UTC day: a range counts every day it touches.
 - Sankey is custom SVG (`apps/admin-web/src/analytics/sankey.ts` lays it out; unit tested).
+- QA fixes (v0.21 review): no token for denied consent or bots; roll-up one day at a time and its failure never blocks the purge; warnings for page steps that cannot match a stored page key; consecutive identical steps refused; `switchedOff` count and an entry-channel table in the console; the deploy plan says which funnel counts restart when steps change.

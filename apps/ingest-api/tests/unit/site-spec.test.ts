@@ -193,6 +193,19 @@ describe('site spec', () => {
     );
   });
 
+  it('refuses a repeated step, and warns about steps that can never match a stored page key', () => {
+    const dup = clone();
+    dup.funnels[0].steps = [dup.funnels[0].steps[0], dup.funnels[0].steps[0]];
+    expect(errorsOf(dup).join()).toContain('the same page as step 1');
+    const p = clone();
+    p.funnels[0].steps[0] = { label: 'Product', kind: 'page', target: '/products/8841' };
+    p.funnels[0].steps[1] = { label: 'Pricing', kind: 'page', target: '/pricing/' };
+    const result = parse(p);
+    if (!result.ok) throw new Error(result.errors.join());
+    expect(result.warnings.join(' ')).toContain('/products/:id');
+    expect(result.warnings.join(' ')).toContain('ends with "/"');
+  });
+
   it('turns funnel steps into goals and plans only the new ones', () => {
     const result = parse(SPEC);
     if (!result.ok) throw new Error('invalid');
@@ -354,12 +367,20 @@ describe('markdown cells', () => {
       expect(md).toContain('Cleanup: Delete the test account');
     });
 
-    it('warns when the flow ran on the site itself, and refuses stored test values', () => {
-      const p = clone();
-      p.flows = [{ ...flow, testSite: 'https://shop.example/', approved: false }];
-      const result = parse(p);
+    it('refuses a flow on the site itself by host, and refuses stored test values', () => {
+      for (const testSite of [
+        'https://shop.example/',
+        'https://www.shop.example',
+        'http://shop.example/checkout'
+      ]) {
+        const p = clone();
+        p.flows = [{ ...flow, testSite, approved: false }];
+        expect(errorsOf(p).join()).toContain('belong on a staging or test site');
+      }
+      const staging = clone();
+      staging.flows = [{ ...flow, testSite: 'https://staging.shop.example', approved: false }];
+      const result = parse(staging);
       if (!result.ok) throw new Error(result.errors.join());
-      expect(result.warnings.join(' ')).toContain('belong on a staging or test site');
       expect(renderSpecMarkdown(result.spec)).toContain('Not approved: described only');
       const q = clone();
       q.flows = [

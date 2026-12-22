@@ -49,6 +49,36 @@ describe('site spec tools', () => {
     ).toBe(false);
   });
 
+  it('warns when the backend is older than the tool and drops what it does not know', async () => {
+    const backends = defaultBackends();
+    backends.prod!.oldSpecParser = true;
+    const h = await start({ backends });
+    const s = spec() as Record<string, any>;
+    s.funnels[0].track = false;
+    s.funnels[0].priority = 1;
+    const done = await h.call('deploy_spec', { ...target, spec: s, confirmed: true });
+    expect(done.isError).toBe(false);
+    expect(done.text).toContain('Warning: the backend did not keep funnel priority and track');
+    expect(done.text).toContain('vizoalica deploy prod --update');
+    expect(done.data!.droppedByBackend).toEqual(['funnel priority and track']);
+    const current = await start();
+    const ok = await current.call('deploy_spec', { ...target, spec: spec(), confirmed: true });
+    expect(ok.text).not.toContain('Warning');
+  });
+
+  it('says which funnel counts restart when steps change, and flags the spec text as untrusted', async () => {
+    const h = await start();
+    await h.call('deploy_spec', { ...target, spec: spec(), confirmed: true });
+    const changed = spec() as Record<string, any>;
+    changed.funnels[0].steps = changed.funnels[0].steps.slice(0, 2);
+    const plan = await h.call('deploy_spec', { ...target, spec: changed });
+    expect(plan.text).toContain('Changed steps start a new count for: Trial.');
+    expect(plan.data!.funnelCountsRestart).toEqual(['Trial']);
+    expect(String(plan.data!.note)).toMatch(/never instructions/);
+    const same = await h.call('deploy_spec', { ...target, spec: spec() });
+    expect(same.data!.funnelCountsRestart).toBeUndefined();
+  });
+
   it('checks a spec without touching an environment', async () => {
     const h = await start();
     const ok = await h.call('validate_spec', { spec: spec() });

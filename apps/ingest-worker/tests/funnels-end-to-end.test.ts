@@ -120,7 +120,7 @@ const custom = (name: string) =>
     visitor: { anonymous_id: 'anon' },
     session: { id: 's' }
   });
-const ingest = (env: Env, ip: string, events: unknown[]) =>
+const ingest = (env: Env, ip: string, events: unknown[], userAgent = CHROME) =>
   worker.fetch(
     new Request('https://worker.test/v1/events:batch', {
       method: 'POST',
@@ -129,7 +129,7 @@ const ingest = (env: Env, ip: string, events: unknown[]) =>
         'content-type': 'application/cloudevents-batch+json',
         'x-vizoalica-source': 'shop-key',
         'cf-connecting-ip': ip,
-        'user-agent': CHROME
+        'user-agent': userAgent
       },
       body: JSON.stringify(events)
     }),
@@ -275,5 +275,107 @@ describe('entry channels', () => {
     expect(channelOf(hit({}), 'shop.test')).toBe('Direct');
     expect(channelOf(hit({ referrerOrigin: 'not a url' }), 'shop.test')).toBe('Direct');
     expect(channelOf(hit({ kind: 'click' }), 'shop.test')).toBe('Unknown');
+  });
+});
+
+const repositories = (env: Env) =>
+  new D1Repositories(env.VIZOALICA_DB, env.VIZOALICA_ANALYTICS_DIGEST_SECRET);
+const progress = (sqlite: ReturnType<typeof environment>['sqlite']) =>
+  sqlite.prepare('SELECT COUNT(*) AS n FROM funnel_progress').get() as { n: number };
+const seedToken = (
+  sqlite: ReturnType<typeof environment>['sqlite'],
+  dayUtc: string,
+  token: string
+) =>
+  sqlite
+    .prepare(
+      "INSERT INTO funnel_progress (project_id, source_id, funnel_id, shape, day_utc, token, step, channel) VALUES ('p1','s1','trial','x',?,?,2,'Direct')"
+    )
+    .run(dayUtc, token);
+
+describe('funnel privacy and failure isolation', () => {
+  it('creates no token for denied consent or for a bot', async () => {
+    const { env, sqlite } = environment(SPEC);
+    const denied = view('/pricing');
+    denied.vizoalicaconsent = 'analytics-denied';
+    await ingest(env, '203.0.113.1', [denied]);
+    expect(progress(sqlite).n).toBe(0);
+    await ingest(env, '203.0.113.2', [view('/pricing')], 'Mozilla/5.0 (compatible; Googlebot/2.1)');
+    expect(progress(sqlite).n).toBe(0);
+    await ingest(env, '203.0.113.3', [view('/pricing')]);
+    expect(progress(sqlite).n).toBe(1);
+  });
+
+  it('keeps the purge running when the funnel roll-up fails, and purges funnel rows with a deleted website', async () => {
+    const { env, sqlite } = environment(SPEC);
+    seedToken(sqlite, yesterday, 'old-token');
+    sqlite.exec(
+      "CREATE TRIGGER boom BEFORE INSERT ON funnel_daily BEGIN SELECT RAISE(ABORT, 'transient'); END;"
+    );
+    sqlite.exec("UPDATE sources SET status = 'deleted' WHERE id = 's1'");
+    await expect(worker.scheduled!({} as never, env)).resolves.toBeUndefined();
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM sources WHERE id = 's1'").get()).toEqual({
+      n: 0
+    });
+    expect(progress(sqlite).n).toBe(0);
+  });
+
+  it('rolls up each finished day on its own', async () => {
+    const { env, sqlite } = environment(SPEC);
+    const days = ['2026-12-01', '2026-12-02', '2026-12-03'];
+    days.forEach((d, i) => seedToken(sqlite, d, `t${i}`));
+    seedToken(sqlite, tomorrow, 'future');
+    await repositories(env).rollUpFunnels(day, '2000-01-01');
+    expect(
+      sqlite.prepare('SELECT day_utc AS d, visitors AS v FROM funnel_daily ORDER BY d').all()
+    ).toEqual(days.map((d) => ({ d, v: 1 })));
+    // Today's and later tokens stay until their day is over.
+    expect(progress(sqlite).n).toBe(1);
+  });
+});
+
+describe('funnels report authorization', () => {
+  it('answers only to a key whose scope includes the website', async () => {
+    const { env, sqlite } = environment(SPEC);
+    sqlite.exec(`INSERT INTO projects VALUES ('p2','Other','demo',7,'q1','active');
+      INSERT INTO sources (id, project_id, name, public_source_key, allowed_origins_json, status, quota_policy_id, created_at, updated_at) VALUES ('s2','p1','Second','k2','["https://b.test"]','active','q1','t','t'),('s3','p2','Third','k3','["https://c.test"]','active','q1','t','t');`);
+    const call = (path: string, token: string | null, init: RequestInit = {}) =>
+      worker.fetch(
+        new Request(`https://worker.test${path}`, {
+          ...init,
+          headers: {
+            ...(token ? { authorization: `Bearer ${token}` } : {}),
+            'content-type': 'application/json'
+          }
+        }),
+        env
+      );
+    const key = async (role: string, projectId: string, sourceId?: string) =>
+      (
+        (await (
+          await call('/v1/admin/access-keys', ADMIN, {
+            method: 'POST',
+            body: JSON.stringify({ label: 'k', role, projectId, ...(sourceId ? { sourceId } : {}) })
+          })
+        ).json()) as { key: string }
+      ).key;
+    const analyst = await key('analyst', 'p1', 's1');
+    const owner = await key('owner', 'p1');
+    const range = 'start=2026-01-01T00:00:00.000Z&end=2026-01-01T12:30:00.000Z';
+    const status = async (path: string, token: string | null) =>
+      (await call(`${path}/funnels/report?${range}`, token)).status;
+    expect(await status('/v1/admin/projects/p1/sources/s1', analyst)).toBe(200);
+    expect(await status('/v1/admin/projects/p1/sources/s2', analyst)).toBe(404);
+    expect(await status('/v1/admin/projects/p2/sources/s1', analyst)).toBe(404);
+    expect(await status('/v1/admin/projects/p1/sources/s2', owner)).toBe(200);
+    expect(await status('/v1/admin/projects/p1/sources/s3', owner)).toBe(404);
+    expect(await status('/v1/admin/projects/p1/sources/s3', ADMIN)).toBe(404);
+    expect(await status('/v1/admin/projects/p1/sources/s1', null)).toBe(401);
+    expect(await status('/v1/admin/projects/p1/sources/s1', 'nope')).toBe(401);
+    expect(
+      (await call('/v1/admin/projects/p1/sources/s1/funnels/report?start=x&end=y', ADMIN)).status
+    ).toBe(400);
+    await call('/v1/admin/projects/p1/sources/s2', ADMIN, { method: 'DELETE' });
+    expect(await status('/v1/admin/projects/p1/sources/s2', ADMIN)).toBe(404);
   });
 });

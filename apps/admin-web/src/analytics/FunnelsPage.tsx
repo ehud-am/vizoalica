@@ -37,9 +37,19 @@ export function FunnelsPage() {
         (!report.hasFunnels ? (
           <section className="dashboard-card" aria-label="No funnels">
             <p className="chart-empty" role="status">
-              No funnels for {website.name} yet. Ask your assistant to crawl the website (
-              <code>/vizoalica crawl &lt;address&gt;</code>) and deploy the spec; its funnels appear
-              here.
+              {report.switchedOff > 0 ? (
+                <>
+                  All {report.switchedOff} funnel{report.switchedOff === 1 ? ' is' : 's are'}{' '}
+                  switched off for {website.name} (<code>track: false</code>), so nothing is
+                  counted. Ask your assistant to track one and deploy the spec again.
+                </>
+              ) : (
+                <>
+                  No funnels for {website.name} yet. Ask your assistant to crawl the website (
+                  <code>/vizoalica crawl &lt;address&gt;</code>) and deploy the spec; its funnels
+                  appear here.
+                </>
+              )}
             </p>
           </section>
         ) : (
@@ -116,14 +126,61 @@ export function FunnelsPage() {
                         </tbody>
                       </table>
                     </div>
+                    <div
+                      className="data-scroll"
+                      tabIndex={0}
+                      role="region"
+                      aria-label={`${funnel.name} entry channels`}
+                    >
+                      <table>
+                        <caption className="sr-only">
+                          Visitors who reached each step, by entry channel
+                        </caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">Entry channel</th>
+                            {funnel.steps.map((step, index) => (
+                              <th key={`${step.target}:${index}`} scope="col" className="numeric">
+                                {step.label}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {funnel.channels.map((channel) => (
+                            <tr key={channel.channel}>
+                              <th scope="row">{channel.channel}</th>
+                              {channel.reached.map((count, index) => (
+                                <td key={index} className="numeric">
+                                  {formatNumber(count)}
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                          <tr>
+                            <th scope="row">Left after the step</th>
+                            {funnel.steps.map((step, index) => {
+                              const next = funnel.steps[index + 1];
+                              return (
+                                <td key={`${step.target}:${index}`} className="numeric">
+                                  {next ? formatNumber(step.reached - next.reached) : '—'}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
                   </>
                 )}
               </section>
             ))}
             <p className="hint">
               Steps are counted in order for a visitor on one UTC day; a visit that spans two days
-              counts as two visitors. Counting starts when the spec is deployed. Entry channels with
-              fewer than 3 visitors are merged into “Other”. No visitor is identified.
+              counts as two visitors. Counts cover whole UTC days, so a short range shows every day
+              it touches. Counting starts when the spec is deployed, and changing a funnel’s steps
+              starts a new count. Entry channels with fewer than 3 visitors are merged into “Other”.
+              No visitor is identified.
             </p>
           </>
         ))

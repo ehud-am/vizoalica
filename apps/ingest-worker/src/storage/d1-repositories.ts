@@ -156,6 +156,18 @@ type QuotaRow = {
   retention_days: number;
 };
 
+let lastFunnelWarning = 0;
+
+/** Queues an event for funnel counting unless the visitor denied analytics consent. */
+function pushHit(
+  hits: FunnelHit[],
+  stored: StoredEvent,
+  hit: Omit<FunnelHit, 'projectId' | 'sourceId' | 'day' | 'token'>
+): void {
+  if (stored.consentState === 'analytics-denied') return;
+  hits.push({ ...funnelBase(stored), ...hit });
+}
+
 function funnelBase(stored: StoredEvent) {
   return {
     projectId: stored.projectId,
@@ -379,7 +391,8 @@ export class D1Repositories
     hits: FunnelHit[],
     context: RequestAnalyticsContext | undefined
   ): Promise<void> {
-    if (!hits.length || !context?.dailyVisitorId) return;
+    // No token for a bot, and (below) none for a visit whose consent is denied.
+    if (!hits.length || !context?.dailyVisitorId || context.traffic === 'bot') return;
     try {
       const first = hits[0]!;
       const definitions = await loadFunnels(this.db, first.projectId, first.sourceId);
@@ -399,9 +412,15 @@ export class D1Repositories
       );
       for (let at = 0; at < statements.length; at += 50)
         await this.runBatch(statements.slice(at, at + 50));
-    } catch {
+    } catch (error) {
       // Best effort: funnel counts must never fail the ingestion whose page views are already
       // recorded (a database without schema 14 or 15, or a transient error, loses only these counts).
+      // Logged without any visitor value, at most once a minute per Worker instance.
+      const now = Date.now();
+      if (now - lastFunnelWarning > 60_000 && !isMissingSchema(error)) {
+        lastFunnelWarning = now;
+        console.warn('funnel counts not recorded', error instanceof Error ? error.name : 'error');
+      }
     }
   }
 
@@ -430,8 +449,7 @@ export class D1Repositories
         // Actions have their own aggregates; none of the page-view tables below are touched.
         const item = await expandActionEvent(stored, digest, context);
         if (item) (item.rage ? rageItems : actionItems).push(item);
-        if (item && !item.rage)
-          hits.push({ ...funnelBase(stored), kind: 'click', target: item.name });
+        if (item && !item.rage) pushHit(hits, stored, { kind: 'click', target: item.name });
         continue;
       }
       const data = stored.event.data as { page?: { url_path?: unknown } };
@@ -448,15 +466,14 @@ export class D1Repositories
       if (eventType === CUSTOM_EVENT_TYPE) {
         const item = await expandCustomEvent(stored, digest, context);
         if (item) customItems.push(item);
-        if (item) hits.push({ ...funnelBase(stored), kind: 'event', target: item.name });
+        if (item) pushHit(hits, stored, { kind: 'event', target: item.name });
       }
       if (eventType === 'com.vizoalica.page_view.v1') {
         if (pagePath) {
           const campaignSource = campaignOf(stored)?.source;
           const origin = (stored.event.data as { referrer?: { origin?: unknown } }).referrer
             ?.origin;
-          hits.push({
-            ...funnelBase(stored),
+          pushHit(hits, stored, {
             kind: 'page',
             target: pagePath,
             ...(typeof origin === 'string' && origin ? { referrerOrigin: origin } : {}),

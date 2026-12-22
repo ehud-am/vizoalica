@@ -253,6 +253,7 @@ export type FunnelsReport = {
   scope: { projectId: string; sourceId: string | null; label: string };
   range: { startUtc: string; endUtc: string; interval: 'hour' | 'day' };
   hasFunnels: boolean;
+  switchedOff: number;
   funnels: Array<{
     id: string;
     name: string;
