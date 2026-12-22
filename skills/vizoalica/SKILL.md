@@ -50,6 +50,7 @@ If these tools are missing, the user can add them with `vizoalica mcp install --
 | `get_campaigns`          | Which tagged links (UTM source, medium, campaign) brought visitors: page views, visitors, trend, top combinations.                                                      |
 | `get_rage_clicks`        | Buttons and links clicked repeatedly (3+ clicks within a second): bursts per control and page, clicks, trend.                                                           |
 | `get_goals`              | Conversions of a website's goals (page view, click, event): conversions, visitors, rate, trend. Needs one website.                                                      |
+| `get_funnels`            | Ordered same-day funnels of the deployed spec: visitors per step, drop-off, completion, entry channels (counts only). Needs one website.                                |
 | `validate_spec`          | Check a site spec (every problem at once, personal data refused) and get it in plain words and the goals its funnels create. Touches no environment.                    |
 | `get_spec`               | The spec stored for one website in one environment (version 0 = none). To review it or start a hand edit.                                                               |
 | `deploy_spec`            | The only writing tool. Stores the spec for a website and creates goals for its funnel steps. Plan first, then `confirmed`; `replace` too when a spec exists.            |

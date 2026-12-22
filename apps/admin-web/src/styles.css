@@ -2659,3 +2659,43 @@ a.nav-item {
 .table-scroll {
   overflow-x: auto;
 }
+
+.funnel-card {
+  display: grid;
+  gap: 1rem;
+}
+.funnel-sankey {
+  margin: 0;
+  overflow-x: auto;
+}
+.funnel-sankey svg {
+  width: 100%;
+  min-width: 640px;
+  height: auto;
+}
+.sankey-link {
+  stroke: var(--color-chart-1);
+  stroke-opacity: 0.28;
+}
+.sankey-link.sankey-exit {
+  stroke: var(--color-chart-7);
+  stroke-opacity: 0.22;
+}
+.sankey-node-channel {
+  fill: var(--color-chart-3);
+}
+.sankey-node-step {
+  fill: var(--color-chart-1);
+}
+.sankey-node-exit {
+  fill: var(--color-chart-7);
+}
+.sankey-label {
+  fill: var(--color-text-primary);
+  font-size: 12px;
+  /* A halo keeps the label readable where a ribbon passes behind it. */
+  paint-order: stroke;
+  stroke: var(--color-surface-raised);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}

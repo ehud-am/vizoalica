@@ -1028,6 +1028,35 @@ export async function handleAdminRequest(
         : notFound();
     });
   }
+  const funnelsReportMatch =
+    /^\/v1\/admin\/projects\/([^/]+)\/sources\/([^/]+)\/funnels\/report$/.exec(url.pathname);
+  if (funnelsReportMatch && request.method === 'GET') {
+    const [, projectId, sourceId] = funnelsReportMatch;
+    if (principal.role !== 'admin' && !sourceInScope(principal.scope, projectId!, sourceId!))
+      return notFound();
+    let range;
+    try {
+      range = parseAnalyticsRange(url.searchParams.get('start'), url.searchParams.get('end'));
+    } catch (error) {
+      if (error instanceof AnalyticsRangeError)
+        return Response.json(
+          { error: error.code, field: error.field, message: error.message },
+          { status: 400 }
+        );
+      return invalid();
+    }
+    return needingSchema(async () => {
+      const report = await dependencies.repositories.getFunnelsReport?.(
+        projectId!,
+        sourceId!,
+        range.startUtc,
+        range.endUtc
+      );
+      return report
+        ? Response.json(report, { headers: { 'cache-control': 'no-store' } })
+        : notFound();
+    });
+  }
   const goalsMatch = /^\/v1\/admin\/projects\/([^/]+)\/sources\/([^/]+)\/goals$/.exec(url.pathname);
   if (goalsMatch && request.method === 'GET') {
     if (

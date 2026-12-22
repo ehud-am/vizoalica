@@ -18,6 +18,7 @@ import { ThemeToggle } from './components/ThemeToggle.js';
 import { ActionsPage } from './analytics/ActionsPage.js';
 import { CampaignsPage } from './analytics/CampaignsPage.js';
 import { RageClicksPage } from './analytics/RageClicksPage.js';
+import { FunnelsPage } from './analytics/FunnelsPage.js';
 import { GoalsPage } from './analytics/GoalsPage.js';
 import { EventsPage } from './analytics/EventsPage.js';
 import { AnalyticsProvider } from './analytics/AnalyticsProvider.js';
@@ -166,6 +167,8 @@ function Console({ route }: { route: Route }) {
               <RageClicksPage />
             ) : route.path === 'analytics/goals' ? (
               <GoalsPage />
+            ) : route.path === 'analytics/funnels' ? (
+              <FunnelsPage />
             ) : area === 'analytics' ? (
               <AnalyticsProvider comparePrevious={route.path === 'analytics/overview'}>
                 <AnalyticsRoute route={route} />

@@ -30,7 +30,8 @@ const api = vi.hoisted(() => ({
   getAnalyticsCustomEvents: vi.fn(),
   getAnalyticsCampaigns: vi.fn(),
   getAnalyticsRageClicks: vi.fn(),
-  getGoalsReport: vi.fn()
+  getGoalsReport: vi.fn(),
+  getFunnelsReport: vi.fn()
 }));
 vi.mock('../src/api/local-operations.js', async (load) => ({ ...(await load()), ...api }));
 
@@ -116,7 +117,7 @@ describe('view and manage separation', () => {
       // Goals belong to one website: with none chosen the page asks for nothing.
       await waitFor(() =>
         expect(
-          (path === 'analytics/goals' ? 1 : 0) +
+          (path === 'analytics/goals' || path === 'analytics/funnels' ? 1 : 0) +
             api.getAnalyticsOverview.mock.calls.length +
             api.getAnalyticsActions.mock.calls.length +
             api.getAnalyticsCustomEvents.mock.calls.length +

@@ -249,6 +249,28 @@ export type GoalsReport = {
   availability: { state: string; lastCompletedAt?: string };
 };
 
+export type FunnelsReport = {
+  scope: { projectId: string; sourceId: string | null; label: string };
+  range: { startUtc: string; endUtc: string; interval: 'hour' | 'day' };
+  hasFunnels: boolean;
+  funnels: Array<{
+    id: string;
+    name: string;
+    priority: 1 | 2 | 3;
+    steps: Array<{
+      label: string;
+      kind: 'page' | 'click' | 'event';
+      target: string;
+      reached: number;
+    }>;
+    entered: number;
+    completed: number;
+    rate: number | null;
+    channels: Array<{ channel: string; reached: number[] }>;
+  }>;
+  availability: { state: string; lastCompletedAt?: string };
+};
+
 export type RageClicksReport = {
   scope: AnalyticsOverview['scope'];
   range: AnalyticsOverview['range'];
@@ -479,6 +501,19 @@ export const getGoalsReport = (
   const query = new URLSearchParams({ start: startUtc, end: endUtc });
   return request<GoalsReport>(
     `${goalsPath(projectId, websiteId)}/report?${query.toString()}`,
+    signal ? { signal } : undefined
+  );
+};
+export const getFunnelsReport = (
+  projectId: string,
+  websiteId: string,
+  startUtc: string,
+  endUtc: string,
+  signal?: AbortSignal
+) => {
+  const query = new URLSearchParams({ start: startUtc, end: endUtc });
+  return request<FunnelsReport>(
+    `/api/projects/${encodeURIComponent(projectId)}/websites/${encodeURIComponent(websiteId)}/funnels/report?${query.toString()}`,
     signal ? { signal } : undefined
   );
 };
