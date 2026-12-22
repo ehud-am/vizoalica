@@ -10,7 +10,11 @@ export function FunnelSankey({ name, funnel }: { name: string; funnel: SankeyFun
   const layout = layoutSankey(funnel, { width: WIDTH - LABEL_ROOM, height });
   const entered = funnel.steps[0]?.reached ?? 0;
   return (
-    <figure className="funnel-sankey">
+    <figure
+      className="funnel-sankey"
+      tabIndex={0}
+      aria-label={`${name} funnel diagram, scrollable`}
+    >
       <svg
         viewBox={`0 0 ${WIDTH} ${height + 8}`}
         role="img"

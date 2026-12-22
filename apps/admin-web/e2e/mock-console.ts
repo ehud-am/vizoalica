@@ -201,6 +201,7 @@ function funnelsReport(url: URL) {
       interval: 'day'
     },
     hasFunnels: true,
+    switchedOff: 0,
     funnels: [
       {
         id: 'trial',

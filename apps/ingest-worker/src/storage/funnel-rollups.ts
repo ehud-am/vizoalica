@@ -25,7 +25,12 @@ export type FunnelDefinition = {
   shape: string;
   steps: Array<{ label: string; kind: StepKind; target: string }>;
 };
-export type FunnelDefinitions = { ownHost: string; funnels: FunnelDefinition[] };
+export type FunnelDefinitions = {
+  ownHost: string;
+  funnels: FunnelDefinition[];
+  /** Funnels in the spec that are switched off (`track: false`). */
+  off: number;
+};
 
 /** What one stored event offers to a funnel. */
 export type FunnelHit = {
@@ -60,7 +65,7 @@ async function shapeOf(steps: FunnelDefinition['steps']): Promise<string> {
 
 /** Funnels of a stored spec's JSON; an unreadable or funnel-less spec gives none. */
 export async function parseFunnels(specJson: string): Promise<FunnelDefinitions> {
-  const empty: FunnelDefinitions = { ownHost: '', funnels: [] };
+  const empty: FunnelDefinitions = { ownHost: '', funnels: [], off: 0 };
   let spec: {
     site?: { url?: unknown };
     funnels?: Array<{
@@ -83,6 +88,7 @@ export async function parseFunnels(specJson: string): Promise<FunnelDefinitions>
     ownHost = '';
   }
   const funnels: FunnelDefinition[] = [];
+  let off = 0;
   for (const raw of Array.isArray(spec.funnels) ? spec.funnels : []) {
     if (typeof raw.id !== 'string' || typeof raw.name !== 'string' || !Array.isArray(raw.steps))
       continue;
@@ -94,12 +100,16 @@ export async function parseFunnels(specJson: string): Promise<FunnelDefinitions>
         ? [{ label: step.label, kind: step.kind as StepKind, target: step.target }]
         : []
     );
-    if (raw.track === false || steps.length < 2 || steps.length !== raw.steps.length) continue;
+    if (raw.track === false) {
+      off += 1;
+      continue;
+    }
+    if (steps.length < 2 || steps.length !== raw.steps.length) continue;
     const priority = raw.priority === 1 || raw.priority === 3 ? raw.priority : 2;
     funnels.push({ id: raw.id, name: raw.name, priority, shape: await shapeOf(steps), steps });
   }
   funnels.sort((a, b) => a.priority - b.priority);
-  return { ownHost, funnels };
+  return { ownHost, funnels, off };
 }
 
 /** The deployed spec's funnels for one website, cached for a minute. Empty on any failure. */
@@ -111,7 +121,7 @@ export async function loadFunnels(
 ): Promise<FunnelDefinitions> {
   const cached = cache.get(sourceId);
   if (cached && now - cached.at < CACHE_MS) return cached.value;
-  let value: FunnelDefinitions = { ownHost: '', funnels: [] };
+  let value: FunnelDefinitions = { ownHost: '', funnels: [], off: 0 };
   try {
     const row = await db
       .prepare('SELECT spec_json FROM site_specs WHERE project_id = ? AND source_id = ?')
@@ -187,24 +197,34 @@ export function funnelProgressStatements(
 }
 
 /**
- * Turns every finished day's tokens into counts, then deletes them. Run by the scheduled job, after
- * which the tokens exist only for the current day. Safe to run twice: counts are added once per row
- * because the rows are deleted in the same batch.
+ * Turns finished days' tokens into counts, then deletes them, one day at a time so no statement grows
+ * with the backlog (a run handles at most 40 days; the next run continues). Run by the scheduled job.
+ * Safe to run twice: a day's counts are added and its rows deleted in the same batch.
  */
 export async function rollUpFinishedDays(db: D1Database, todayUtc: string): Promise<void> {
-  const statements = [
-    db
+  const days = (
+    await db
       .prepare(
-        `INSERT INTO funnel_daily (project_id, source_id, funnel_id, shape, day_utc, channel, step, visitors)
-         SELECT project_id, source_id, funnel_id, shape, day_utc, channel, step, COUNT(*) FROM funnel_progress
-         WHERE day_utc < ? GROUP BY project_id, source_id, funnel_id, shape, day_utc, channel, step
-         ON CONFLICT(source_id, funnel_id, shape, day_utc, channel, step) DO UPDATE SET visitors = visitors + excluded.visitors`
+        'SELECT DISTINCT day_utc AS day FROM funnel_progress WHERE day_utc < ? ORDER BY day_utc LIMIT 40'
       )
-      .bind(todayUtc),
-    db.prepare('DELETE FROM funnel_progress WHERE day_utc < ?').bind(todayUtc)
-  ];
-  if (db.batch) await db.batch(statements);
-  else for (const statement of statements) await statement.run();
+      .bind(todayUtc)
+      .all<{ day: string }>()
+  ).results;
+  for (const { day } of days) {
+    const statements = [
+      db
+        .prepare(
+          `INSERT INTO funnel_daily (project_id, source_id, funnel_id, shape, day_utc, channel, step, visitors)
+           SELECT project_id, source_id, funnel_id, shape, day_utc, channel, step, COUNT(*) FROM funnel_progress
+           WHERE day_utc = ? GROUP BY project_id, source_id, funnel_id, shape, day_utc, channel, step
+           ON CONFLICT(source_id, funnel_id, shape, day_utc, channel, step) DO UPDATE SET visitors = visitors + excluded.visitors`
+        )
+        .bind(day),
+      db.prepare('DELETE FROM funnel_progress WHERE day_utc = ?').bind(day)
+    ];
+    if (db.batch) await db.batch(statements);
+    else for (const statement of statements) await statement.run();
+  }
 }
 
 /** Drops counts older than the retention boundary (a UTC day). */
@@ -320,6 +340,7 @@ export function funnelsReportQueries(db: D1Database, request: FunnelsReportReque
         timezone: 'UTC'
       },
       hasFunnels: definitions.funnels.length > 0,
+      switchedOff: definitions.off,
       funnels,
       availability: {
         state: 'complete',

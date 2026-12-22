@@ -57,3 +57,8 @@ runtime (headless CLI), grouping-rule suggestions for dynamic paths.
 - Console Manage > Spec shows the deployed spec per website (view only). Hand edits: edit spec.json, ask to deploy.
 - Deployment replaces; merge is future. Issues: #126 sign-in, #127 update flows, #128 change detection,
   #129 scope controls, #130 event suggestions.
+
+## Revision (v0.21.0): crawl enhancements
+- Update flows (#127), change detection (#128), scope controls (#129) and event suggestions (#130) shipped in v0.21.0 (see
+  the spec parser and `compare_spec`). An update flow may not run against the site itself: the spec is refused when the
+  test site has the same host (scheme and a leading `www.` ignored). Flows are described, and run only when `approved`.

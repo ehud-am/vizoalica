@@ -582,7 +582,13 @@ describe('the vizoalica MCP server', () => {
     const empty = await (
       await start({ backends: none })
     ).call('get_funnels', { environment: 'prod', project: 'Acme', website: 'Shop' });
-    expect(empty.text).toContain('no funnels');
+    expect(empty.text).toContain('all 2 funnels in the spec are switched off');
+    const bare = defaultBackends();
+    bare.prod!.emptyFunnels = 'none';
+    const noFunnels = await (
+      await start({ backends: bare })
+    ).call('get_funnels', { environment: 'prod', project: 'Acme', website: 'Shop' });
+    expect(noFunnels.text).toContain('no funnels. Deploy a site spec');
     const old = defaultBackends();
     old.prod!.noFunnels = true;
     const stale = await (

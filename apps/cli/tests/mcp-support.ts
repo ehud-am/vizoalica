@@ -42,7 +42,7 @@ export type FakeBackend = {
   /** Answer the funnels report as a Worker that predates it does. */
   noFunnels?: boolean;
   /** Funnels report with no funnels in it. */
-  emptyFunnels?: boolean;
+  emptyFunnels?: boolean | 'none';
   /** Answer the campaigns and rage clicks reports as a Worker newer than its database does. */
   staleDatabase?: boolean;
   /** What the website status says about excluded addresses; absent from an older backend. */
@@ -60,6 +60,8 @@ export type FakeBackend = {
     string,
     { version: number; appliedAt: string; spec: unknown; renderedMd?: string }
   >;
+  /** Store specs the way a v0.20.0 Worker does: without priority, track, events, flows or scope. */
+  oldSpecParser?: boolean;
   /** Answer the spec route as a Worker that predates it does, or refuse the write with a status. */
   specRoute?: 'missing' | 403 | 409;
   /** Pixel path usage in the website status; absent unless the pixel is on. */
@@ -254,6 +256,7 @@ export function fakeWorkers(backends: Record<string, FakeBackend>) {
         scope: {},
         range: {},
         hasFunnels: !backend.emptyFunnels,
+        switchedOff: backend.emptyFunnels === true ? 2 : 0,
         funnels: backend.emptyFunnels
           ? []
           : [
@@ -329,7 +332,17 @@ export function fakeWorkers(backends: Record<string, FakeBackend>) {
           specs[site[2]!] = {
             version: current + 1,
             appliedAt: '2026-12-20T00:00:00Z',
-            spec: body.spec
+            spec: backend.oldSpecParser
+              ? {
+                  ...body.spec,
+                  funnels: body.spec.funnels.map(
+                    ({ priority: _p, track: _t, ...rest }: Record<string, unknown>) => rest
+                  ),
+                  events: undefined,
+                  flows: undefined,
+                  crawl: { ...body.spec.crawl, scope: undefined }
+                }
+              : body.spec
           };
           return json({ version: current + 1, contentHash: 'h' });
         }

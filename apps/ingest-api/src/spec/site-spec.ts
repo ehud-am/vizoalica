@@ -224,6 +224,10 @@ export function isSitePath(value: string): boolean {
   );
 }
 
+/** A path segment Vizoalica replaces with `:id` when it stores a page key. */
+const ID_LIKE_SEGMENT =
+  /^(\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{16,})$/i;
+
 function path(c: Collector, where: string, value: unknown): string {
   if (typeof value !== 'string' || !isSitePath(value.trim())) {
     c.errors.push(
@@ -630,6 +634,21 @@ export function parseSiteSpec(source: string): ParsedSpec {
       else target = text(c, `${at} target`, step.target, 80);
       const cta = typeof step.cta === 'string' ? step.cta : undefined;
       if (cta !== undefined && !ctaIds.has(cta)) c.errors.push(`${at}: cta ${cta} is not in ctas.`);
+      const previous = funnel.steps[funnel.steps.length - 1];
+      if (previous && previous.kind === kind && previous.target === target)
+        c.errors.push(
+          `${at}: the same ${kind} as step ${j}; a visitor would pass both on one view.`
+        );
+      if (kind === 'page') {
+        if (target.length > 1 && target.endsWith('/'))
+          c.warnings.push(
+            `${at}: ${target} ends with "/"; page keys are stored without it, so this step would never match.`
+          );
+        if (target.split('/').some((segment) => ID_LIKE_SEGMENT.test(segment)))
+          c.warnings.push(
+            `${at}: ${target} has an id-like segment; Vizoalica stores such pages as /:id (for example /products/:id), so use that page key.`
+          );
+      }
       funnel.steps.push({ label, kind, target, ...(cta !== undefined ? { cta } : {}) });
     }
     spec.funnels.push(funnel);
@@ -639,13 +658,18 @@ export function parseSiteSpec(source: string): ParsedSpec {
   if (events.length) spec.events = events;
   const flows = parseFlows(c, file.flows, spec.funnels);
   if (flows.length) spec.flows = flows;
+  // Update flows submit forms, so they must never run against the site itself, whatever the scheme or
+  // a leading "www." (checked by host, not by text).
+  const hostOf = (url: string): string => {
+    try {
+      return new URL(url).hostname.toLowerCase().replace(/^www\./, '');
+    } catch {
+      return url;
+    }
+  };
   for (const flow of flows)
-    if (
-      flow.testSite &&
-      flow.testSite.split('/').slice(0, 3).join('/') ===
-        spec.site.url.split('/').slice(0, 3).join('/')
-    )
-      c.warnings.push(
+    if (flow.testSite && hostOf(flow.testSite) === hostOf(spec.site.url))
+      c.errors.push(
         `flows ${flow.id}: the test site is the site itself (${flow.testSite}); update flows belong on a staging or test site.`
       );
 

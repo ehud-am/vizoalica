@@ -107,12 +107,17 @@ export default {
     await repositories
       .deleteVisitorSaltsBefore(new Date().toISOString().slice(0, 10))
       .catch(() => undefined);
-    // Finished days' funnel tokens become counts and are deleted; then the salts are gone too, so
-    // nothing links them to anyone. Tolerates a database older than schema 15.
-    await repositories.rollUpFunnels(
-      new Date().toISOString().slice(0, 10),
-      before.toISOString().slice(0, 10)
-    );
+    // Finished days' funnel tokens become counts and are deleted (tokens live until this job, about
+    // 27 hours at most; the salt that made them unlinkable was deleted just above). A funnel fault
+    // must not stop the purge below, so it is logged and the job goes on. Tolerates schema < 15.
+    try {
+      await repositories.rollUpFunnels(
+        new Date().toISOString().slice(0, 10),
+        before.toISOString().slice(0, 10)
+      );
+    } catch (error) {
+      console.error('funnel roll-up failed', error instanceof Error ? error.name : 'error');
+    }
     // Deletion is terminal, so whatever operators deleted is physically removed on the next run.
     // A run that hits its operation budget resumes on the next one.
     const purged = await purgeDeleted({

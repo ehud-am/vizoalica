@@ -20,7 +20,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock('../src/api/local-operations.js', async (load) => ({ ...(await load()), ...api }));
 
-const report = (funnels: unknown[], hasFunnels = true) => ({
+const report = (funnels: unknown[], hasFunnels = true, switchedOff = 0) => ({
   scope: { projectId: 'p1', sourceId: 's1', label: 'Docs' },
   range: {
     startUtc: '2026-01-01T00:00:00.000Z',
@@ -28,6 +28,7 @@ const report = (funnels: unknown[], hasFunnels = true) => ({
     interval: 'day'
   },
   hasFunnels,
+  switchedOff,
   funnels,
   availability: { state: 'complete' }
 });
@@ -112,6 +113,50 @@ describe('Funnels page', () => {
     api.getFunnelsReport.mockResolvedValue(report([], false));
     render(<App />);
     expect(await screen.findByText(/No funnels for/)).toBeTruthy();
+  });
+
+  it('says when every funnel is switched off, and shows channels and exits as text', async () => {
+    api.getFunnelsReport.mockResolvedValue(report([], false, 2));
+    render(<App />);
+    expect(await screen.findByText(/All 2 funnels are switched off/)).toBeTruthy();
+    cleanup();
+    api.getFunnelsReport.mockResolvedValue(report([], false, 1));
+    render(<App />);
+    expect(await screen.findByText(/All 1 funnel is switched off/)).toBeTruthy();
+  });
+
+  it('lists entry channels by step with the visitors who left', async () => {
+    api.getFunnelsReport.mockResolvedValue(
+      report([
+        {
+          id: 'trial',
+          name: 'Trial',
+          priority: 1,
+          steps: [
+            { label: 'Pricing', kind: 'page', target: '/pricing', reached: 10 },
+            { label: 'Start', kind: 'click', target: 'Start', reached: 4 }
+          ],
+          entered: 10,
+          completed: 4,
+          rate: 0.4,
+          channels: [
+            { channel: 'google.com', reached: [6, 3] },
+            { channel: 'Other', reached: [4, 1] }
+          ]
+        }
+      ])
+    );
+    render(<App />);
+    const table = await screen.findByRole('region', { name: 'Trial entry channels' });
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(
+      rows.map((row) => [...within(row).getAllByRole('cell')].map((cell) => cell.textContent))
+    ).toEqual([
+      ['6', '3'],
+      ['4', '1'],
+      ['6', '—']
+    ]);
+    expect(within(rows[2]!).getByRole('rowheader').textContent).toBe('Left after the step');
   });
 
   it('asks for a website when none is chosen, and loads nothing', async () => {
