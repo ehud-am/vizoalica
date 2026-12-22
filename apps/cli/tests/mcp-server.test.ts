@@ -24,6 +24,7 @@ describe('the vizoalica MCP server', () => {
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       'compare_periods',
+      'compare_spec',
       'deploy_spec',
       'get_actions',
       'get_campaigns',

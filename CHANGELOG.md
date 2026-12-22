@@ -11,6 +11,14 @@ All notable changes to Vizoalica are documented in this file.
   (counts). Tokens are deleted after the day.
 - Funnel `priority` (1 to 3) and `track` in the site spec; the crawl asks which funnels matter and which to count.
 - MCP tool `get_funnels` and admin route `GET .../funnels/report`.
+- Crawl scope controls (#129): max pages and depth, include and exclude path patterns, robots.txt and sitemap.xml;
+  the scope is recorded in the spec (`crawl.scope`) so a re-crawl can repeat it.
+- Crawl change detection (#128): MCP tool `compare_spec` and the `deploy_spec` plan list pages, calls to action and
+  funnels that were added, removed, renamed or moved, and funnel steps whose target was not found.
+- Suggested custom events (#130): the spec's `events` give names, properties (no personal data), where to place the
+  `track()` call, and the funnel step each measures.
+- Update flows (#127): on a staging or test site the user names and approves per flow, the crawl may exercise a flow
+  with synthetic data and records steps, success, failures and cleanup in the spec (`flows`). Never on the live site.
 
 ## [0.20.0] - 2026-12-21
 

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  diffSpecs,
+  eventSnippet,
+  findBrokenSteps,
   funnelGoals,
+  inScope,
+  matchesPattern,
+  renderDiffMarkdown,
   isSitePath,
   looksPrivate,
   parseSiteSpec,
@@ -219,5 +225,210 @@ describe('markdown cells', () => {
     const result = parse(p);
     if (!result.ok) throw new Error(result.errors.join());
     expect(renderSpecMarkdown(result.spec)).toContain('a\\\\b \\| c');
+  });
+
+  describe('scope (#129)', () => {
+    const scope = {
+      maxPages: 40,
+      maxDepth: 3,
+      include: ['/docs'],
+      exclude: ['/docs/internal', '/*/print'],
+      robots: true,
+      sitemap: true
+    };
+
+    it('matches patterns by prefix or wildcard, and exclusions win', () => {
+      expect(matchesPattern('/blog', '/blog')).toBe(true);
+      expect(matchesPattern('/blog', '/blog/a')).toBe(true);
+      expect(matchesPattern('/blog', '/blogger')).toBe(false);
+      expect(matchesPattern('/*/print', '/docs/print')).toBe(true);
+      expect(inScope(scope, '/docs/a')).toBe(true);
+      expect(inScope(scope, '/docs/internal/x')).toBe(false);
+      expect(inScope(scope, '/pricing')).toBe(false);
+      expect(inScope({ include: [], exclude: [] }, '/anything')).toBe(true);
+    });
+
+    it('records the scope, renders it, and warns about pages outside it', () => {
+      const p = clone();
+      p.crawl.scope = scope;
+      const result = parse(p);
+      if (!result.ok) throw new Error(result.errors.join());
+      expect(result.spec.crawl.scope).toEqual(scope);
+      expect(renderSpecMarkdown(result.spec)).toContain('- Scope: up to 40 pages, depth 3');
+      expect(result.warnings.join(' ')).toContain('Pages outside the scope: /, /pricing, /signup');
+    });
+
+    it('refuses a bad scope', () => {
+      const p = clone();
+      p.crawl.scope = { maxPages: 0, maxDepth: 3, include: ['docs?x=1'], exclude: [], robots: 1 };
+      const errors = errorsOf(p).join('\n');
+      expect(errors).toContain('crawl.scope.maxPages');
+      expect(errors).toContain('crawl.scope.include #1');
+      expect(errors).toContain('crawl.scope.robots');
+      expect(errors).toContain('crawl.scope.sitemap');
+    });
+  });
+
+  describe('suggested events (#130)', () => {
+    const event = {
+      id: 'signed-up',
+      name: 'signup_completed',
+      description: 'Sent once the account exists.',
+      funnel: 'trial',
+      step: 3,
+      properties: [{ name: 'plan', type: 'text', description: 'The plan chosen.' }],
+      placement: 'In the success handler of the sign-up form.'
+    };
+
+    it('renders the track() snippet and where to place it', () => {
+      const p = clone();
+      p.funnels[0].steps[2].target = 'signup_completed';
+      p.events = [event];
+      const result = parse(p);
+      if (!result.ok) throw new Error(result.errors.join());
+      const md = renderSpecMarkdown(result.spec);
+      expect(md).toContain('## Suggested custom events');
+      expect(md).toContain(
+        "window.vizoalica?.track('signup_completed', { properties: { plan: '<plan>' } });"
+      );
+      expect(md).toContain('Place it: In the success handler');
+      expect(eventSnippet(result.spec.events![0]!)).not.toContain('@');
+    });
+
+    it('warns when the funnel step is not that event', () => {
+      const p = clone();
+      p.events = [event];
+      const result = parse(p);
+      if (!result.ok) throw new Error(result.errors.join());
+      expect(result.warnings.join(' ')).toContain(
+        'funnel trial step 3 is not the event signup_completed'
+      );
+    });
+
+    it('refuses bad names, personal-data properties and unknown steps', () => {
+      const p = clone();
+      p.events = [
+        {
+          ...event,
+          name: 'Sign Up',
+          step: 9,
+          properties: [{ name: 'email', type: 'text', description: 'x' }]
+        },
+        { ...event, id: 'other', funnel: 'nope' }
+      ];
+      const errors = errorsOf(p).join('\n');
+      expect(errors).toContain('events #1 name');
+      expect(errors).toContain('looks like personal data');
+      expect(errors).toContain('funnel trial has 3 steps');
+      expect(errors).toContain('events #2 funnel: nope is not in funnels');
+    });
+  });
+
+  describe('update flows (#127)', () => {
+    const flow = {
+      id: 'signup-flow',
+      name: 'Sign up',
+      testSite: 'https://staging.shop.example',
+      approved: true,
+      funnel: 'trial',
+      steps: [
+        { label: 'Open sign-up', action: 'visit', target: '/signup', data: 'none' },
+        { label: 'Fill the form', action: 'enter', target: 'Create account', data: 'synthetic' },
+        { label: 'Create account', action: 'submit', target: 'Create account', data: 'none' }
+      ],
+      success: { kind: 'page', target: '/welcome', label: 'Welcome page' },
+      failures: [{ label: 'Email taken', kind: 'event', target: 'signup_failed' }],
+      cleanup: 'Delete the test account in the staging admin.'
+    };
+
+    it('records steps, success, failures and cleanup, with no warning on a test site', () => {
+      const p = clone();
+      p.flows = [flow];
+      const result = parse(p);
+      if (!result.ok) throw new Error(result.errors.join());
+      expect(result.warnings).toEqual([]);
+      const md = renderSpecMarkdown(result.spec);
+      expect(md).toContain('## Update flows');
+      expect(md).toContain('Approved and exercised.');
+      expect(md).toContain('(synthetic test data)');
+      expect(md).toContain('Cleanup: Delete the test account');
+    });
+
+    it('warns when the flow ran on the site itself, and refuses stored test values', () => {
+      const p = clone();
+      p.flows = [{ ...flow, testSite: 'https://shop.example/', approved: false }];
+      const result = parse(p);
+      if (!result.ok) throw new Error(result.errors.join());
+      expect(result.warnings.join(' ')).toContain('belong on a staging or test site');
+      expect(renderSpecMarkdown(result.spec)).toContain('Not approved: described only');
+      const q = clone();
+      q.flows = [
+        {
+          ...flow,
+          steps: [
+            { label: 'Type jo@example.com', action: 'enter', target: 'Email', data: 'synthetic' }
+          ]
+        }
+      ];
+      expect(errorsOf(q).join()).toContain('looks like an email address');
+      const r = clone();
+      r.flows = [
+        { ...flow, steps: [{ label: 'x', action: 'click', target: 'Go', data: 'synthetic' }] }
+      ];
+      expect(errorsOf(r).join()).toContain('only an "enter" step types data');
+    });
+  });
+
+  describe('change detection (#128)', () => {
+    const parsed = (value: unknown) => {
+      const r = parse(value);
+      if (!r.ok) throw new Error(r.errors.join());
+      return r.spec;
+    };
+
+    it('finds nothing when the specs match', () => {
+      const diff = diffSpecs(parsed(SPEC), parsed(SPEC));
+      expect(diff.same).toBe(true);
+      expect(renderDiffMarkdown(diff)).toContain('No changes');
+    });
+
+    it('reports added, removed, renamed and moved items', () => {
+      const next = clone();
+      next.pages = [
+        next.pages[0],
+        { path: '/plans', title: 'Pricing', kind: 'pricing', summary: 'Moved.' },
+        next.pages[2],
+        { path: '/about', title: 'About', kind: 'content', summary: 'New.' }
+      ];
+      next.ctas[0].label = 'Start your trial';
+      next.ctas[1].page = '/plans';
+      next.funnels[0].steps = [
+        { label: 'Plans', kind: 'page', target: '/plans' },
+        next.funnels[0].steps[1],
+        next.funnels[0].steps[2]
+      ];
+      const diff = diffSpecs(parsed(SPEC), parsed(next));
+      const text = renderDiffMarkdown(diff);
+      expect(text).toContain('page Pricing: moved /pricing to /plans');
+      expect(text).toContain('page /about');
+      expect(text).toContain('renamed "Start free trial" to "Start your trial"');
+      expect(text).toContain('moved from / to /plans');
+      expect(text).toContain('step removed: Pricing');
+      expect(text).toContain('step added: Plans');
+      // the click step still names the old label
+      expect(text).toContain('no call to action is labelled "Start free trial"');
+    });
+
+    it('flags missing targets but not pages the crawl skipped', () => {
+      const next = clone();
+      next.pages = next.pages.filter((p: { path: string }) => p.path !== '/pricing');
+      expect(findBrokenSteps(parsed(next)).map((b) => b.reason)).toEqual([
+        'page /pricing was not found'
+      ]);
+      next.crawl.skipped.push({ path: '/pricing', reason: 'out of scope' });
+      expect(findBrokenSteps(parsed(next))[0]!.reason).toContain('not crawled');
+      const diff = diffSpecs(parsed(SPEC), parsed(next));
+      expect(renderDiffMarkdown(diff)).toContain('not re-checked');
+    });
   });
 });
