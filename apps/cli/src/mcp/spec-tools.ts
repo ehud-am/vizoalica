@@ -6,11 +6,33 @@ import {
   parseSiteSpec,
   planGoals,
   renderSpecMarkdown,
-  type SiteSpec
+  type SiteSpec,
+  type SpecFunnel
 } from '../../../ingest-api/src/spec/site-spec.js';
 import { workerJson } from '../../../local-ops-api/src/routes/websites.js';
 import type { EnvironmentRef, Target } from './environments.js';
 import { EnvironmentProblem } from './environments.js';
+
+/** What the user needs to see of each funnel: its priority and whether it is counted. */
+function funnelSummary(funnels: ReadonlyArray<SpecFunnel>) {
+  return [...funnels]
+    .sort((a, b) => a.priority - b.priority)
+    .map((funnel) => ({
+      id: funnel.id,
+      name: funnel.name,
+      priority: funnel.priority,
+      track: funnel.track,
+      steps: funnel.steps.length
+    }));
+}
+
+const funnelText = (funnels: ReturnType<typeof funnelSummary>) =>
+  funnels
+    .map(
+      (f) =>
+        `${f.name} (priority ${f.priority}, ${f.track ? 'tracked' : 'not tracked: no goals, no counts'})`
+    )
+    .join('; ');
 
 type Website = { id: string; name: string; allowedOrigins?: string[] };
 
@@ -105,11 +127,18 @@ export function registerSpecTools(server: McpServer, h: SpecToolHelpers): void {
           ]
         };
       const goals = funnelGoals(parsed.spec.funnels);
+      const funnels = funnelSummary(parsed.spec.funnels);
       return h.result(
         undefined,
         [],
-        `Valid: ${parsed.spec.pages.length} pages, ${parsed.spec.ctas.length} calls to action, ${parsed.spec.funnels.length} funnels (${goals.length} goals).${parsed.warnings.length ? ` Notes: ${parsed.warnings.join(' ')}` : ''}`,
-        { valid: true, warnings: parsed.warnings, goals, markdown: renderSpecMarkdown(parsed.spec) }
+        `Valid: ${parsed.spec.pages.length} pages, ${parsed.spec.ctas.length} calls to action, ${parsed.spec.funnels.length} funnels (${goals.length} goals).${funnels.length ? ` Funnels by priority: ${funnelText(funnels)}.` : ''}${parsed.warnings.length ? ` Notes: ${parsed.warnings.join(' ')}` : ''}`,
+        {
+          valid: true,
+          warnings: parsed.warnings,
+          funnels,
+          goals,
+          markdown: renderSpecMarkdown(parsed.spec)
+        }
       );
     }
   );
@@ -217,7 +246,7 @@ export function registerSpecTools(server: McpServer, h: SpecToolHelpers): void {
           currentVersion: existing.version,
           currentDeployedAt: existing.appliedAt ?? null,
           newVersion: existing.version + 1,
-          funnels: parsed.spec.funnels.map((funnel) => funnel.name),
+          funnels: funnelSummary(parsed.spec.funnels),
           goalsToCreate: plan.add,
           goalsAlreadyThere: plan.existing
         };
@@ -228,7 +257,7 @@ export function registerSpecTools(server: McpServer, h: SpecToolHelpers): void {
           return h.result(
             ref,
             h.names(),
-            `Not deployed yet. This would ${replacing ? `REPLACE spec version ${existing.version} of` : 'add the first spec to'} ${where} and create ${plan.add.length} goals (${plan.existing.length} already exist). Show this to the user and ask whether to deploy it; if yes, call deploy_spec again with confirmed true${replacing ? ' and replace true' : ''}.`,
+            `Not deployed yet. This would ${replacing ? `REPLACE spec version ${existing.version} of` : 'add the first spec to'} ${where} and create ${plan.add.length} goals (${plan.existing.length} already exist). Funnels by priority: ${funnelText(planData.funnels) || 'none'}. Show this to the user and ask whether to deploy it; if yes, call deploy_spec again with confirmed true${replacing ? ' and replace true' : ''}.`,
             { status: 'needs_confirmation', ...planData }
           );
         if (replacing && replace !== true)
