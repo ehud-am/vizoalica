@@ -85,6 +85,14 @@ export const ROUTES = define([
     range: true
   },
   {
+    path: 'analytics/funnels',
+    area: 'analytics',
+    label: 'Funnels',
+    nav: true,
+    scope: 'project-website',
+    range: true
+  },
+  {
     path: 'analytics/geography',
     area: 'analytics',
     label: 'Geography',

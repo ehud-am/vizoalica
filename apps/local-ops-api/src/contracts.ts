@@ -3,6 +3,7 @@ import type {
   CampaignsReport as WorkerCampaignsReport,
   CustomEventsReport as WorkerCustomEventsReport,
   RageClicksReport as WorkerRageClicksReport,
+  FunnelsReport as WorkerFunnelsReport,
   GoalsReport as WorkerGoalsReport,
   Goal as WorkerGoal,
   GroupingRule as WorkerGroupingRule,
@@ -193,6 +194,7 @@ export type CampaignsReport = WorkerCampaignsReport;
 export type RageClicksReport = WorkerRageClicksReport;
 export type ExcludedHitsReport = WorkerExcludedHitsReport;
 export type GoalsReport = WorkerGoalsReport;
+export type FunnelsReport = WorkerFunnelsReport;
 export type Goal = WorkerGoal;
 export type GroupingRule = WorkerGroupingRule;
 

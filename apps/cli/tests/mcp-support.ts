@@ -39,6 +39,10 @@ export type FakeBackend = {
   noRageClicks?: boolean;
   /** Answer the goals report as a Worker that predates it does. */
   noGoals?: boolean;
+  /** Answer the funnels report as a Worker that predates it does. */
+  noFunnels?: boolean;
+  /** Funnels report with no funnels in it. */
+  emptyFunnels?: boolean;
   /** Answer the campaigns and rage clicks reports as a Worker newer than its database does. */
   staleDatabase?: boolean;
   /** What the website status says about excluded addresses; absent from an older backend. */
@@ -242,6 +246,42 @@ export function fakeWorkers(backends: Record<string, FakeBackend>) {
         })),
         other: { rows: 3, count: 4 },
         availability: { state: 'processing', taxonomyVersions: [1] }
+      });
+    }
+    if (/^\/v1\/admin\/projects\/[^/]+\/sources\/[^/]+\/funnels\/report$/.test(path)) {
+      if (backend.noFunnels) return json({ error: 'not_found' }, 404);
+      return json({
+        scope: {},
+        range: {},
+        hasFunnels: !backend.emptyFunnels,
+        funnels: backend.emptyFunnels
+          ? []
+          : [
+              {
+                id: 'trial',
+                name: 'Trial',
+                priority: 1,
+                steps: [
+                  { label: 'Pricing', kind: 'page', target: '/pricing', reached: 10 },
+                  { label: 'Start', kind: 'click', target: 'Start', reached: 4 }
+                ],
+                entered: 10,
+                completed: 4,
+                rate: 0.4,
+                channels: [{ channel: 'Direct', reached: [10, 4] }]
+              },
+              {
+                id: 'empty',
+                name: 'Empty',
+                priority: 2,
+                steps: [],
+                entered: 0,
+                completed: 0,
+                rate: null,
+                channels: []
+              }
+            ],
+        availability: { state: 'complete' }
       });
     }
     if (/^\/v1\/admin\/projects\/[^/]+\/sources\/[^/]+\/goals\/report$/.test(path)) {

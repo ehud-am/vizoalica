@@ -192,6 +192,39 @@ function rageClicksReport(url: URL) {
 }
 
 /** The goals report of one website: one event goal and one page goal. */
+function funnelsReport(url: URL) {
+  return {
+    scope: { projectId: 'p1', sourceId: 's1', label: 'Docs' },
+    range: {
+      startUtc: url.searchParams.get('start') ?? '2026-09-10T00:00:00.000Z',
+      endUtc: url.searchParams.get('end') ?? '2026-09-11T00:00:00.000Z',
+      interval: 'day'
+    },
+    hasFunnels: true,
+    funnels: [
+      {
+        id: 'trial',
+        name: 'Trial',
+        priority: 1,
+        steps: [
+          { label: 'Pricing', kind: 'page', target: '/pricing', reached: 120 },
+          { label: 'Start free trial', kind: 'click', target: 'Start free trial', reached: 48 },
+          { label: 'Signed up', kind: 'event', target: 'signup', reached: 15 }
+        ],
+        entered: 120,
+        completed: 15,
+        rate: 0.125,
+        channels: [
+          { channel: 'google.com', reached: [70, 30, 10] },
+          { channel: 'Direct', reached: [40, 14, 4] },
+          { channel: 'Other', reached: [10, 4, 1] }
+        ]
+      }
+    ],
+    availability: { state: 'complete' }
+  };
+}
+
 function goalsReport(url: URL) {
   return {
     scope: { projectId: project.id, sourceId: 'site-1', label: 'Docs' },
@@ -663,6 +696,7 @@ export async function mockConsole(page: Page, options: MockOptions = {}) {
     else if (path.endsWith('/analytics/custom-events')) body = customEventsReport(url);
     else if (path.endsWith('/analytics/campaigns')) body = campaignsReport(url);
     else if (path.endsWith('/analytics/rage-clicks')) body = rageClicksReport(url);
+    else if (path.endsWith('/funnels/report')) body = funnelsReport(url);
     else if (path.endsWith('/goals/report')) body = goalsReport(url);
     else if (path.endsWith('/goals')) body = [];
     else if (path.endsWith('/analytics'))

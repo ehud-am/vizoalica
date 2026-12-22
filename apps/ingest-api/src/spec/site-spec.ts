@@ -56,7 +56,16 @@ export type SpecCta = {
   reason: string;
 };
 export type FunnelStep = { label: string; kind: StepKind; target: string; cta?: string };
-export type SpecFunnel = { id: string; name: string; rationale: string; steps: FunnelStep[] };
+export type SpecFunnel = {
+  id: string;
+  name: string;
+  rationale: string;
+  /** 1 is the most important funnel, 3 the least. Orders reports and the written spec; default 2. */
+  priority: 1 | 2 | 3;
+  /** False keeps the funnel in the spec but does not count it or create goals for it. Default true. */
+  track: boolean;
+  steps: FunnelStep[];
+};
 
 export type SiteSpec = {
   version: 1;
@@ -301,10 +310,16 @@ export function parseSiteSpec(source: string): ParsedSpec {
     if (!id) c.errors.push(`${where} id: lowercase letters, digits and dashes, up to 40.`);
     if (funnelIds.has(id)) c.errors.push(`${where}: id ${id} is used twice.`);
     funnelIds.add(id);
+    if (entry.priority !== undefined && ![1, 2, 3].includes(entry.priority as number))
+      c.errors.push(`${where} priority: 1, 2, or 3.`);
+    if (entry.track !== undefined && typeof entry.track !== 'boolean')
+      c.errors.push(`${where} track: true or false.`);
     const funnel: SpecFunnel = {
       id,
       name: text(c, `${where} name`, entry.name, 60),
       rationale: text(c, `${where} rationale`, entry.rationale, 300),
+      priority: entry.priority === 1 || entry.priority === 3 ? entry.priority : 2,
+      track: entry.track !== false,
       steps: []
     };
     const steps = list(c, `${where} steps`, entry.steps, LIMITS.steps);
@@ -355,8 +370,13 @@ export function renderSpecMarkdown(spec: SiteSpec): string {
   );
   out.push('## Funnels to model', '');
   if (spec.funnels.length === 0) out.push('None suggested.', '');
-  for (const funnel of spec.funnels) {
-    out.push(`### ${funnel.name} (\`${funnel.id}\`)`, '', funnel.rationale, '');
+  for (const funnel of [...spec.funnels].sort((a, b) => a.priority - b.priority)) {
+    out.push(
+      `### ${funnel.name} (\`${funnel.id}\`)`,
+      '',
+      `Priority ${funnel.priority}${funnel.track ? '' : ', not tracked'}. ${funnel.rationale}`,
+      ''
+    );
     funnel.steps.forEach((step, index) =>
       out.push(`${index + 1}. ${step.label}: ${step.kind} \`${step.target}\``)
     );
@@ -401,7 +421,7 @@ export type GoalDraft = { name: string; kind: 'page' | 'action' | 'event'; targe
 export function funnelGoals(funnels: readonly SpecFunnel[]): GoalDraft[] {
   const goals: GoalDraft[] = [];
   for (const funnel of funnels)
-    for (const step of funnel.steps) {
+    for (const step of funnel.track === false ? [] : funnel.steps) {
       const name = `${funnel.name}: ${step.label}`.slice(0, 80);
       goals.push({
         name,

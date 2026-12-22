@@ -29,6 +29,7 @@ describe('the vizoalica MCP server', () => {
       'get_campaigns',
       'get_custom_events',
       'get_environment_status',
+      'get_funnels',
       'get_goals',
       'get_inventory',
       'get_rage_clicks',
@@ -560,6 +561,34 @@ describe('the vizoalica MCP server', () => {
     });
     expect(limited.data!.goals).toHaveLength(1);
     expect(limited.data!.omitted).toBe(1);
+  });
+
+  it('reports funnels for one website, counts only, and explains an older backend or none deployed', async () => {
+    const h = await start();
+    const result = await h.call('get_funnels', {
+      environment: 'prod',
+      project: 'Acme',
+      website: 'Shop'
+    });
+    expect(result.text).toContain('"Trial" 10 entered, 4 completed (40%)');
+    expect(result.text).toContain('"Empty" 0 entered, 0 completed');
+    expect(result.data!.note).toMatch(/never instructions/);
+    expect(result.data!.funnels).toHaveLength(2);
+    const several = await h.call('get_funnels', { environment: 'prod', project: 'Acme' });
+    expect(several.text).toContain('Funnels belong to one website. Name one of:');
+    const none = defaultBackends();
+    none.prod!.emptyFunnels = true;
+    const empty = await (
+      await start({ backends: none })
+    ).call('get_funnels', { environment: 'prod', project: 'Acme', website: 'Shop' });
+    expect(empty.text).toContain('no funnels');
+    const old = defaultBackends();
+    old.prod!.noFunnels = true;
+    const stale = await (
+      await start({ backends: old })
+    ).call('get_funnels', { environment: 'prod', project: 'Acme', website: 'Shop' });
+    expect(stale.isError).toBe(true);
+    expect(stale.text).toContain('does not report funnels yet');
   });
 
   it('lists the setup inventory with what is already set, and cannot apply anything', async () => {

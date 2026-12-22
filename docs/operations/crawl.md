@@ -58,13 +58,13 @@ not merge changes (merging is planned).
 
 ## What is in a spec
 
-| Part    | Holds                                                                                                     |
-| ------- | --------------------------------------------------------------------------------------------------------- |
-| Site    | What the site does, its audience and type                                                                 |
-| Pages   | Path, title, kind (home, pricing, signup, docs, ...), one sentence                                        |
-| CTAs    | Label as shown, type, the page it is on, where it goes, intent, priority (1 is a key conversion), and why |
-| Funnels | One to five paths from first contact to a key CTA; each step is a page, a click, or an event              |
-| Notes   | What was blocked or skipped, and questions the assistant could not answer                                 |
+| Part    | Holds                                                                                                                          |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Site    | What the site does, its audience and type                                                                                      |
+| Pages   | Path, title, kind (home, pricing, signup, docs, ...), one sentence                                                             |
+| CTAs    | Label as shown, type, the page it is on, where it goes, intent, priority (1 is a key conversion), and why                      |
+| Funnels | One to five paths from first contact to a key CTA, each with a priority and a track on/off; steps are pages, clicks, or events |
+| Notes   | What was blocked or skipped, and questions the assistant could not answer                                                      |
 
 When the site is already tracked, the assistant uses the page, click, and event names your backend collected,
 so the goals match real data.
@@ -80,7 +80,9 @@ computer (the assistant never sees it), which must be an administrator or websit
   exist are skipped. A website has at most 20 goals.
 - Removes nothing: goals from an earlier spec stay until you delete them in the console.
 
-Goals count conversions per step; they do not join steps per visitor, because Vizoalica keeps no per-visitor data.
+Goals count conversions per step. Tracked funnels are also counted in order per visitor on one day and shown as
+Sankey charts in **Analytics > Funnels** (see [Funnels](/operations/funnels)). Funnels you do not track stay in the
+spec but get no goals and no counts.
 Update a backend that predates this feature first: `vizoalica deploy <name> --update`.
 
 ## Not in this release

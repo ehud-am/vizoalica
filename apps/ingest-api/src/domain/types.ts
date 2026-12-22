@@ -82,6 +82,45 @@ export interface GoalsReport {
   availability: AnalyticsOverview['availability'];
 }
 
+/** One entry channel of a funnel: where visitors who started it came from. */
+export interface FunnelChannel {
+  channel: string;
+  /** Visitors who reached each step, same length as the funnel's steps; the first is the entrants. */
+  reached: number[];
+}
+
+export interface FunnelResult {
+  id: string;
+  name: string;
+  steps: Array<{
+    label: string;
+    kind: 'page' | 'click' | 'event';
+    target: string;
+    reached: number;
+  }>;
+  /** Visitors who reached the first step. */
+  entered: number;
+  /** Visitors who reached the last step. */
+  completed: number;
+  /** completed / entered, null when nobody entered. */
+  rate: number | null;
+  /** Entry channels, most visitors first; small ones are merged into "Other". */
+  channels: FunnelChannel[];
+}
+
+/**
+ * Ordered, same-day funnels of the website's deployed spec. Counts only: a visitor is linked across
+ * steps by a daily token that is deleted after the day, so a journey over two days is two visitors.
+ */
+export interface FunnelsReport {
+  scope: AnalyticsOverview['scope'];
+  range: AnalyticsRange;
+  /** False when the website has no deployed spec or the spec has no funnels. */
+  hasFunnels: boolean;
+  funnels: FunnelResult[];
+  availability: AnalyticsOverview['availability'];
+}
+
 /** A display name and optional group for a page key of one website. Never visitor data. */
 /** The latest spec of one website, as stored. */
 export interface StoredSiteSpec {

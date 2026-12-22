@@ -22,6 +22,7 @@ test('groups navigation into Analytics and Manage', async ({ page }) => {
     'Sources',
     'Campaigns',
     'Goals',
+    'Funnels',
     'Geography',
     'Technology',
     'Traffic quality'
@@ -39,6 +40,7 @@ test('Analytics screens contain no state-changing controls', async ({ page }) =>
     'Sources',
     'Campaigns',
     'Goals',
+    'Funnels',
     'Geography',
     'Technology',
     'Traffic quality'

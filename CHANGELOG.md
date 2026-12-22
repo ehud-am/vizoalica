@@ -4,6 +4,16 @@ All notable changes to Vizoalica are documented in this file.
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-22
+
+### Added
+
+- **Analytics > Funnels**: each funnel of the deployed site spec as a Sankey chart (entry channels, ordered steps,
+  where visitors left). Migration 0015 (schema 15) adds `funnel_progress` (same-day tokens) and `funnel_daily`
+  (counts). Tokens are deleted after the day; see `docs/privacy/funnels-review.md`.
+- Funnel `priority` (1 to 3) and `track` in the site spec; the crawl asks which funnels matter and which to count.
+- MCP tool `get_funnels` and admin route `GET .../funnels/report`.
+
 ## [0.20.0] - 2026-12-21
 
 ### Added

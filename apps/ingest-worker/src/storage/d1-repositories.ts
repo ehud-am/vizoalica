@@ -24,6 +24,7 @@ import type {
   PageLabel,
   StoredSiteSpec,
   SetupInventory,
+  FunnelsReport,
   GoalsReport,
   GroupingRule,
   CustomEventsFilters,
@@ -35,6 +36,14 @@ import type {
   ProjectRepository
 } from '../../../ingest-api/src/storage/repositories.js';
 import type { D1Database } from '../env.js';
+import {
+  deleteExpiredFunnelCounts,
+  funnelProgressStatements,
+  funnelsReportQueries,
+  loadFunnels,
+  rollUpFinishedDays,
+  type FunnelHit
+} from './funnel-rollups.js';
 import { isMissingSchema } from './missing-schema.js';
 import {
   ACTION_EVENT_TYPE,
@@ -147,6 +156,15 @@ type QuotaRow = {
   retention_days: number;
 };
 
+function funnelBase(stored: StoredEvent) {
+  return {
+    projectId: stored.projectId,
+    sourceId: stored.sourceId,
+    day: stored.receivedAt.toISOString().slice(0, 10),
+    token: ''
+  };
+}
+
 async function hmacDigest(digestKey: string, ...parts: string[]): Promise<string> {
   const key = await crypto.subtle.importKey(
     'raw',
@@ -193,6 +211,8 @@ const PURGE_SOURCE_TABLES = [
   'pixel_paths',
   'page_labels',
   'site_specs',
+  'funnel_progress',
+  'funnel_daily',
   'quota_windows',
   'ingestion_decisions',
   'administrative_audit'
@@ -346,6 +366,50 @@ export class D1Repositories
     events: StoredEvent[],
     context?: RequestAnalyticsContext
   ): Promise<void> {
+    const hits: FunnelHit[] = [];
+    await this.recordAggregates(events, context, hits);
+    await this.recordFunnelHits(hits, context);
+  }
+
+  /**
+   * Moves daily tokens along the deployed spec's funnels. Own batches, after the aggregates, and
+   * best effort: a failure loses only funnel counts, never page views or visitors.
+   */
+  private async recordFunnelHits(
+    hits: FunnelHit[],
+    context: RequestAnalyticsContext | undefined
+  ): Promise<void> {
+    if (!hits.length || !context?.dailyVisitorId) return;
+    try {
+      const first = hits[0]!;
+      const definitions = await loadFunnels(this.db, first.projectId, first.sourceId);
+      if (!definitions.funnels.length) return;
+      const token = (
+        await hmacDigest(
+          this.analyticsDigestSecret,
+          'funnel-v1',
+          first.sourceId,
+          context.dailyVisitorId
+        )
+      ).slice(0, 16);
+      const statements = funnelProgressStatements(
+        this.db,
+        definitions,
+        hits.map((hit) => ({ ...hit, token }))
+      );
+      for (let at = 0; at < statements.length; at += 50)
+        await this.runBatch(statements.slice(at, at + 50));
+    } catch {
+      // Best effort: funnel counts must never fail the ingestion whose page views are already
+      // recorded (a database without schema 14 or 15, or a transient error, loses only these counts).
+    }
+  }
+
+  private async recordAggregates(
+    events: StoredEvent[],
+    context: RequestAnalyticsContext | undefined,
+    hits: FunnelHit[]
+  ): Promise<void> {
     const expanded: Array<{
       event: StoredEvent;
       eventDigest: string;
@@ -366,6 +430,8 @@ export class D1Repositories
         // Actions have their own aggregates; none of the page-view tables below are touched.
         const item = await expandActionEvent(stored, digest, context);
         if (item) (item.rage ? rageItems : actionItems).push(item);
+        if (item && !item.rage)
+          hits.push({ ...funnelBase(stored), kind: 'click', target: item.name });
         continue;
       }
       const data = stored.event.data as { page?: { url_path?: unknown } };
@@ -382,8 +448,21 @@ export class D1Repositories
       if (eventType === CUSTOM_EVENT_TYPE) {
         const item = await expandCustomEvent(stored, digest, context);
         if (item) customItems.push(item);
+        if (item) hits.push({ ...funnelBase(stored), kind: 'event', target: item.name });
       }
       if (eventType === 'com.vizoalica.page_view.v1') {
+        if (pagePath) {
+          const campaignSource = campaignOf(stored)?.source;
+          const origin = (stored.event.data as { referrer?: { origin?: unknown } }).referrer
+            ?.origin;
+          hits.push({
+            ...funnelBase(stored),
+            kind: 'page',
+            target: pagePath,
+            ...(typeof origin === 'string' && origin ? { referrerOrigin: origin } : {}),
+            ...(campaignSource ? { campaignSource } : {})
+          });
+        }
         const hour = stored.receivedAt.toISOString().slice(0, 13) + ':00:00.000Z';
         await this.db
           .prepare(
@@ -1310,6 +1389,36 @@ export class D1Repositories
       }
     });
     return shape(await this.readAll(statements));
+  }
+
+  async getFunnelsReport(
+    projectId: string,
+    sourceId: string,
+    startUtc: string,
+    endUtc: string
+  ): Promise<FunnelsReport | undefined> {
+    const source = await this.getSource(projectId, sourceId);
+    if (!source || source.status === 'deleted') return undefined;
+    const definitions = await loadFunnels(this.db, projectId, sourceId);
+    const { statements, shape } = funnelsReportQueries(this.db, {
+      projectId,
+      sourceId,
+      startUtc,
+      endUtc,
+      definitions,
+      scope: { projectId, sourceId, label: source.name, identityMode: 'source-local' }
+    });
+    return shape(await this.readAll(statements));
+  }
+
+  /** Finished days' tokens become counts and are deleted; old counts expire. Tolerates schema < 15. */
+  async rollUpFunnels(todayUtc: string, expireBeforeDay: string): Promise<void> {
+    try {
+      await rollUpFinishedDays(this.db, todayUtc);
+      await deleteExpiredFunnelCounts(this.db, expireBeforeDay);
+    } catch (error) {
+      if (!isMissingSchema(error)) throw error;
+    }
   }
 
   async listPageLabels(projectId: string, sourceId: string): Promise<PageLabel[]> {

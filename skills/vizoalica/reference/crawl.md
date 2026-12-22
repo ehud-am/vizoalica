@@ -38,14 +38,17 @@ there is none, say so and stop; do not guess a site from search results.
 4. **Funnels.** Propose 1 to 5 funnels from first contact to a priority-1 CTA. Each has at least 2 steps: a
    `page` (target: the path), a `click` (target: the control's visible label, which is how Vizoalica names
    clicks), or an `event` (target: an event name such as `signup`, only if the site likely sends one). Link a
-   step to its CTA with `cta`. Funnel steps become goals when the spec is deployed.
+   step to its CTA with `cta`. Give each funnel a `priority` (1 = the conversion the site exists for, 2 = supporting,
+   3 = minor; default 2) and, if the user does not want one counted, `"track": false` (default true). Funnel steps
+   become goals and are counted in order per visitor (same UTC day) when the spec is deployed; keep tracked funnels
+   to the few that matter, because each step is a goal (20 per website).
 5. **Match real data.** If the website is tracked in an environment, call `get_inventory` and `get_actions` and
    use the names already collected for `click` and `event` targets.
 6. **Write the working copy** `vizoalica-spec/<host>/spec.json` in the current folder (schema below), call
    `validate_spec`, fix what it reports, and write the returned `markdown` as `SPEC.md` beside it.
 7. **Q&A.** Show the user the summary, the funnels and the top CTAs, then ask your questions in one message
    (at most 5, plain and answerable in a few words): which conversion matters most, whether each funnel is
-   right, names to change, flows you could not see (behind sign-in, or that need a form submitted), pages to
+   right and in what priority order, which to track, names to change, flows you could not see (behind sign-in, or that need a form submitted), pages to
    leave out. Apply the answers to `spec.json`, run `validate_spec` again, and repeat once if needed. Put what
    stays unanswered in `questions`.
 8. **Deploy.** Ask: "Deploy this spec for <website> to which environment?" (`list_environments` shows them).
@@ -102,6 +105,8 @@ whole spec; it does not merge. Goals it created earlier are never removed.
       "id": "trial",
       "name": "Trial",
       "rationale": "...",
+      "priority": 1,
+      "track": true,
       "steps": [
         { "label": "Pricing", "kind": "page", "target": "/pricing" },
         {
@@ -124,6 +129,7 @@ listed once as an example.
 
 It is stored with the website (one latest version). Each funnel step becomes a goal named "Funnel: Step"
 (a page, click or event goal; at most 20 goals per website; existing goals are skipped). Goals count
-conversions per step; they do not join steps per visitor, because Vizoalica keeps no per-visitor data.
+conversions per step. Tracked funnels are also counted in order per visitor within one UTC day (see
+`get_funnels`), using a daily token that is deleted after the day; counting starts at deploy.
 Deploying needs an administrator or website owner key. Login flows, update flows, and merging changes between
 crawls are not supported yet.

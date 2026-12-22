@@ -23,6 +23,7 @@ import {
   analyticsActions,
   analyticsCampaigns,
   analyticsRageClicks,
+  analyticsFunnels,
   analyticsGoals,
   analyticsCustomEvents,
   analyticsOverview
@@ -374,6 +375,23 @@ export function createLocalServer(options: ServerOptions) {
           appliedBy: stored.appliedBy,
           renderedMd: stored.renderedMd
         });
+      }
+      const funnelsRoute = /^\/api\/projects\/([^/]+)\/websites\/([^/]+)\/funnels\/report$/.exec(
+        url.pathname
+      );
+      if (funnelsRoute && request.method === 'GET') {
+        assertSafeIds(funnelsRoute[1]!, funnelsRoute[2]!);
+        return send(
+          response,
+          200,
+          await analyticsFunnels(
+            client,
+            funnelsRoute[1]!,
+            funnelsRoute[2]!,
+            url.searchParams.get('start') ?? '',
+            url.searchParams.get('end') ?? ''
+          )
+        );
       }
       const goalsRoute =
         /^\/api\/projects\/([^/]+)\/websites\/([^/]+)\/goals(?:\/(report|[^/]+))?$/.exec(

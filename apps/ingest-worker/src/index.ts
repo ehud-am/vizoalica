@@ -43,6 +43,7 @@ export default {
       createGoal: configuration.createGoal.bind(configuration),
       deleteGoal: configuration.deleteGoal.bind(configuration),
       getGoalsReport: configuration.getGoalsReport.bind(configuration),
+      getFunnelsReport: configuration.getFunnelsReport.bind(configuration),
       listPageLabels: configuration.listPageLabels.bind(configuration),
       replacePageLabels: configuration.replacePageLabels.bind(configuration),
       getSiteSpec: configuration.getSiteSpec.bind(configuration),
@@ -106,6 +107,12 @@ export default {
     await repositories
       .deleteVisitorSaltsBefore(new Date().toISOString().slice(0, 10))
       .catch(() => undefined);
+    // Finished days' funnel tokens become counts and are deleted; then the salts are gone too, so
+    // nothing links them to anyone. Tolerates a database older than schema 15.
+    await repositories.rollUpFunnels(
+      new Date().toISOString().slice(0, 10),
+      before.toISOString().slice(0, 10)
+    );
     // Deletion is terminal, so whatever operators deleted is physically removed on the next run.
     // A run that hits its operation budget resumes on the next one.
     const purged = await purgeDeleted({

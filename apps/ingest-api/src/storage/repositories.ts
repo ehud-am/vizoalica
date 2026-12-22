@@ -16,6 +16,7 @@ import type {
   CampaignsReport,
   RageClicksReport,
   Goal,
+  FunnelsReport,
   GoalsReport,
   PageLabel,
   StoredSiteSpec,
@@ -159,6 +160,13 @@ export interface AdminRepository {
     startUtc: string,
     endUtc: string
   ): Promise<GoalsReport | undefined>;
+  /** Funnels of the deployed spec, counted. Absent on a Worker whose database predates schema 15. */
+  getFunnelsReport?(
+    projectId: string,
+    sourceId: string,
+    startUtc: string,
+    endUtc: string
+  ): Promise<FunnelsReport | undefined>;
   /** Page labels of a website. Absent on a Worker whose database predates schema 11. */
   listPageLabels?(projectId: string, sourceId: string): Promise<PageLabel[]>;
   /** Replaces all labels of a website with `labels` in one step. */

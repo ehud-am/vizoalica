@@ -160,6 +160,33 @@ describe('site spec', () => {
     expect(errorsOf(q)).toContain('funnels: at most 10.');
   });
 
+  it('defaults funnel priority to 2 and tracking on, rejects bad values, and honors both', () => {
+    const plain = parse(SPEC);
+    if (!plain.ok) throw new Error('invalid');
+    expect(plain.spec.funnels[0]).toMatchObject({ priority: 2, track: true });
+    const p = clone();
+    p.funnels = [
+      { ...p.funnels[0], id: 'minor', priority: 3 },
+      { ...p.funnels[0], id: 'main', name: 'Main', priority: 1 },
+      { ...p.funnels[0], id: 'off', name: 'Off', track: false }
+    ];
+    const ok = parse(p);
+    if (!ok.ok) throw new Error('invalid');
+    const md = renderSpecMarkdown(ok.spec);
+    expect(md.indexOf('(`main`)')).toBeLessThan(md.indexOf('(`minor`)'));
+    expect(md).toContain('Priority 2, not tracked.');
+    expect(funnelGoals(ok.spec.funnels).map((goal) => goal.name)).not.toContain('Off: Pricing');
+    const bad = clone();
+    bad.funnels[0].priority = 4;
+    bad.funnels[0].track = 'yes';
+    expect(errorsOf(bad)).toEqual(
+      expect.arrayContaining([
+        'funnels #1 priority: 1, 2, or 3.',
+        'funnels #1 track: true or false.'
+      ])
+    );
+  });
+
   it('turns funnel steps into goals and plans only the new ones', () => {
     const result = parse(SPEC);
     if (!result.ok) throw new Error('invalid');

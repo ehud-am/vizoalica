@@ -130,7 +130,8 @@ describe('dashboard retention cleanup', () => {
     await worker.scheduled!({} as never, env);
     const after = Date.now();
 
-    expect(fake.batchCount()).toBe(1);
+    // The retention batch, then the funnel roll-up of finished days.
+    expect(fake.batchCount()).toBe(2);
     const boundary = new Date(fake.prepared[0]!.values[0] as string);
     expect(boundary.getUTCSeconds()).toBe(0);
     expect(boundary.getUTCMilliseconds()).toBe(0);
