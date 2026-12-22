@@ -29,7 +29,6 @@ export const sidebar: NavGroup[] = [
       { text: 'Campaigns', link: '/operations/campaigns' },
       { text: 'Rage clicks', link: '/operations/rage-clicks' },
       { text: 'Goals', link: '/operations/goals' },
-      { text: 'Funnels', link: '/operations/funnels' },
       { text: 'Group pages with rules', link: '/operations/page-grouping' },
       { text: 'Crawl your website', link: '/operations/crawl' },
       { text: 'Exclude your own visits', link: '/operations/internal-traffic' },
@@ -61,7 +60,6 @@ export const sidebar: NavGroup[] = [
       { text: 'Rage clicks review', link: '/privacy/rage-clicks-review' },
       { text: 'Internal traffic review', link: '/privacy/internal-traffic-review' },
       { text: 'No-script pixel review', link: '/privacy/pixel-review' },
-      { text: 'Funnels review', link: '/privacy/funnels-review' },
       {
         text: 'Goals, grouping and pixel paths review',
         link: '/privacy/goals-grouping-pixel-paths-review'
