@@ -1,6 +1,6 @@
 # Funnels: privacy review
 
-**Status**: Recorded 2026-12-22 for version 0.21.0. This is the review the constitution requires before any new data
+**Status**: Recorded 2026-12-22 for the funnels release. This is the review the constitution requires before any new data
 field is accepted. It covers the daily funnel token and the counts built from it.
 
 ## Decisions

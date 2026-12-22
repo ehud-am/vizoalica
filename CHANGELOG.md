@@ -4,8 +4,6 @@ All notable changes to Vizoalica are documented in this file.
 
 ## [Unreleased]
 
-## [0.21.0] - 2026-12-22
-
 ### Added
 
 - **Analytics > Funnels**: each funnel of the deployed site spec as a Sankey chart (entry channels, ordered steps,
