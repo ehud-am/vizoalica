@@ -13,11 +13,51 @@ const target = { environment: 'prod', project: 'Acme', website: 'Shop' };
 const spec = () => structuredClone(SPEC);
 
 describe('site spec tools', () => {
+  it("shows each funnel's priority and tracking, and creates no goals for an untracked funnel", async () => {
+    const h = await start();
+    const s = spec() as Record<string, any>;
+    s.funnels = [
+      { ...s.funnels[0], id: 'minor', name: 'Minor', priority: 3 },
+      { ...s.funnels[0], id: 'main', name: 'Main', priority: 1 },
+      {
+        ...s.funnels[0],
+        id: 'off',
+        name: 'Off',
+        track: false,
+        steps: [
+          { label: 'A', kind: 'page', target: '/a' },
+          { label: 'B', kind: 'page', target: '/b' }
+        ]
+      }
+    ];
+    const checked = await h.call('validate_spec', { spec: s });
+    expect(checked.text).toContain(
+      'Funnels by priority: Main (priority 1, tracked); Off (priority 2, not tracked: no goals, no counts); Minor (priority 3, tracked).'
+    );
+    expect(
+      (checked.data!.goals as Array<{ name: string }>).some((g) => g.name.startsWith('Off'))
+    ).toBe(false);
+    const plan = await h.call('deploy_spec', { ...target, spec: s });
+    expect(plan.text).toContain('Funnels by priority: Main (priority 1, tracked)');
+    expect(plan.data!.funnels).toMatchObject([
+      { name: 'Main', priority: 1, track: true },
+      { name: 'Off', track: false },
+      { name: 'Minor', priority: 3 }
+    ]);
+    expect(
+      (plan.data!.goalsToCreate as Array<{ name: string }>).some((g) => g.name.startsWith('Off'))
+    ).toBe(false);
+  });
+
   it('checks a spec without touching an environment', async () => {
     const h = await start();
     const ok = await h.call('validate_spec', { spec: spec() });
     expect(ok.isError).toBe(false);
     expect(ok.text).toContain('Valid: 3 pages, 2 calls to action, 1 funnels (3 goals).');
+    expect(ok.text).toContain('Funnels by priority: Trial (priority 2, tracked).');
+    expect(ok.data!.funnels).toEqual([
+      { id: 'trial', name: 'Trial', priority: 2, track: true, steps: 3 }
+    ]);
     expect(String(ok.data!.markdown)).toContain('# Shop');
     expect(h.requests).toHaveLength(0);
     const asText = await h.call('validate_spec', { spec: JSON.stringify(spec()) });
