@@ -5,6 +5,7 @@ import AnalyticsConsent from './AnalyticsConsent.vue';
 import IntroVideo from './IntroVideo.vue';
 import HeroShots from './HeroShots.vue';
 import McpDemoVideo from './McpDemoVideo.vue';
+import SiteFooter from './SiteFooter.vue';
 import './custom.css';
 
 export default {
@@ -12,7 +13,7 @@ export default {
   Layout: () =>
     h(DefaultTheme.Layout, null, {
       'home-hero-after': () => h(HeroShots),
-      'layout-bottom': () => h(AnalyticsConsent)
+      'layout-bottom': () => [h(SiteFooter), h(AnalyticsConsent)]
     }),
   enhanceApp({ app }) {
     app.component('IntroVideo', IntroVideo);

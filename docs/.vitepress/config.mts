@@ -129,10 +129,6 @@ export default defineConfig({
       options: { translations: { button: { buttonText: 'Search', buttonAriaLabel: '' } } }
     },
     editLink: { pattern: `${REPO}/edit/main/docs/:path`, text: 'Edit this page on GitHub' },
-    outline: { level: [2, 3], label: 'On this page' },
-    footer: {
-      message: `Released under the MIT License. Visitor data stays in your own Cloudflare account. <a href="${BASE}community">Ideas and contributions are welcome.</a>`,
-      copyright: 'Vizoalica'
-    }
+    outline: { level: [2, 3], label: 'On this page' }
   }
 });

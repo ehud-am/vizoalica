@@ -83,8 +83,9 @@ export const sidebar: NavGroup[] = [
   {
     // Not collapsible: the theme's collapsible groups nest a button inside a button, which fails
     // the accessibility check.
-    text: 'Release notes',
+    text: 'Changelog',
     items: [
+      { text: 'v0.21.1', link: '/releases/v0.21.1' },
       { text: 'v0.21.0', link: '/releases/v0.21.0' },
       { text: 'v0.20.0', link: '/releases/v0.20.0' },
       { text: 'v0.19.0', link: '/releases/v0.19.0' },
@@ -94,11 +95,7 @@ export const sidebar: NavGroup[] = [
       { text: 'v0.17.0', link: '/releases/v0.17.0' },
       { text: 'v0.16.0', link: '/releases/v0.16.0' },
       { text: 'v0.15.0', link: '/releases/v0.15.0' },
-      { text: 'v0.14.1', link: '/releases/v0.14.1' },
-      { text: 'v0.14.0', link: '/releases/v0.14.0' },
-      { text: 'v0.13.1', link: '/releases/v0.13.1' },
-      { text: 'v0.13.0', link: '/releases/v0.13.0' },
-      { text: 'Older releases (GitHub)', link: 'https://github.com/ehud-am/vizoalica/releases' }
+      { text: 'Older versions (GitHub)', link: 'https://github.com/ehud-am/vizoalica/releases' }
     ]
   }
 ];
@@ -110,7 +107,7 @@ export const nav = [
   { text: 'Docs', link: '/operations/deploy' },
   { text: 'Privacy', link: '/operations/privacy' },
   { text: 'Get involved', link: '/community' },
-  { text: 'Releases', link: '/releases/v0.21.0' }
+  { text: 'Changelog', link: '/releases/v0.21.1' }
 ];
 
 /** Every page address the navigation reaches, without the leading slash. */
