@@ -4,6 +4,12 @@ All notable changes to Vizoalica are documented in this file.
 
 ## [Unreleased]
 
+## [0.21.2] - 2026-12-23
+
+### Security
+
+- Bumped the `hono` override to 4.13.26 (GHSA-fchq-xxfc-3c5m, low; reached through the MCP SDK). No backend change, no migration.
+
 ## [0.21.1] - 2026-12-23
 
 ### Changed

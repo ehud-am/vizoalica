@@ -1,6 +1,6 @@
 {
   "name": "vizoalica-workspace",
-  "version": "0.21.1",
+  "version": "0.21.2",
   "description": "Open-source, self-hosted, privacy-first web and product analytics on Cloudflare Workers, D1, and R2.",
   "keywords": [
     "analytics",
@@ -112,7 +112,7 @@
       "source-map-js@<1.2.2": "1.2.2",
       "vitepress>vite": "^6.4.3",
       "minimatch@>=10.0.0 <11.0.1": "11.0.1",
-      "hono@<4.13.16": "4.13.16",
+      "hono@<4.13.26": "4.13.26",
       "@hono/node-server@>=2.0.0 <2.1.6": "2.1.6",
       "cross-spawn@>=7.0.0 <7.1.1": "7.1.1",
       "ws@>=8.0.0 <8.23.0": "8.23.0",
