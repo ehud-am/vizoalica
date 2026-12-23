@@ -4,6 +4,13 @@ All notable changes to Vizoalica are documented in this file.
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-23
+
+### Changed
+
+- **Messaging**: the site, README and npm README now lead with "Web analytics for the AI age" and four points: born in the AI age, really free, as private as it gets, and cost-effective.
+- **Site**: "Release notes" is now "Changelog" and lists the latest 10 versions. A footer with links to GitHub and npm is on every page, and the header has an npm link.
+
 ## [0.21.0] - 2026-12-22
 
 ### Added

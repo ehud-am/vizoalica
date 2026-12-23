@@ -1,12 +1,12 @@
 ---
 layout: home
-title: 'Vizoalica — web analytics your AI assistant can read'
+title: 'Vizoalica — web analytics for the AI age'
 titleTemplate: false
-description: 'Ask Claude, Cursor, or Codex how your website is doing, and it answers from your own data. Open-source, cookieless web analytics that runs in your own Cloudflare account, installed with one script tag.'
+description: 'Free, open-source web analytics for the AI age. Your AI assistant learns your site, models its goals and funnels, and answers from your own data, in your own Cloudflare account.'
 hero:
   name: Vizoalica
-  text: Web analytics your AI assistant can read
-  tagline: Ask Claude, Cursor, or Codex how your site is doing, and it answers from your own data. Open source, cookieless, and running in your own Cloudflare account.
+  text: Web analytics for the AI age
+  tagline: Your AI assistant learns your site, models its goals and funnels, and answers from your own data. Free, open source, and running in your own Cloudflare account.
   image:
     light: /brand/vizoalica-mark.svg
     dark: /brand/vizoalica-mark-dark.svg
@@ -24,13 +24,20 @@ hero:
     - theme: alt
       text: View on GitHub
       link: https://github.com/ehud-am/vizoalica
+    - theme: alt
+      text: View on npm
+      link: https://www.npmjs.com/package/vizoalica
 features:
+  - title: Born in the AI age
+    details: No tagging plan to write and no dashboards to build by hand. Ask your assistant to crawl your site with <code>/vizoalica crawl</code>. It browses read-only, learns your pages, calls to action, and how they connect, and drafts a spec of events, goals, and funnels with you. You confirm, it deploys. When the site changes, crawl again and review what changed. <a href="/operations/crawl">How crawling works</a>.
+  - title: Really free
+    details: MIT licensed, with no paid or enterprise edition, and no per-site, per-event, or per-seat fee from Vizoalica. Deploy as many backends and websites as you like.
+  - title: As private as it gets
+    details: The data is yours, not ours. Vizoalica runs on Cloudflare Workers, D1, and R2 in your own account, with no Vizoalica-hosted service in between and nothing sent to us or to a third party. <a href="/operations/privacy">Privacy defaults</a>.
+  - title: Cost-effective
+    details: No subscription. Cloudflare bills only the usage in your own account, and the platform is designed to keep writes per event low. <a href="/operations/cost-model">Cost model</a>.
   - title: Ask your AI assistant
     details: A local, read-only MCP server and skill for Claude Code, Claude Desktop, Codex, and Cursor. One command, <code>vizoalica mcp install</code>, sets it up, and every answer names the environment it came from. <a href="/operations/ai">How it works</a>.
-  - title: It models your website
-    details: Ask your assistant to crawl your site with <code>/vizoalica crawl</code>. It browses read-only, drafts what the site does, its key calls to action, and funnels to model, asks you a few questions, and deploys the spec to an environment after you confirm. <a href="/operations/crawl">How crawling works</a>.
-  - title: Your data, your account
-    details: Vizoalica runs on Cloudflare Workers, D1, and R2 in your own account. There is no hosted service between you and your visitors’ data.
   - title: One script tag, no cookies
     details: Add one tag to any site, including GitHub Pages, Netlify, and WordPress. Nothing is stored in visitors’ browsers, and unique visitors are counted with an identifier that changes every day. It never collects form values, page text, or session replay.
   - title: A few commands to install
@@ -42,14 +49,6 @@ features:
   - title: Made to be read by people and agents
     details: Plain Markdown guides and an <a href="/llms.txt">llms.txt</a>, so coding agents can help you set it up.
 ---
-
-## Why Vizoalica
-
-<div class="promo-steps">
-  <div><strong>Self-deployed, your data stays yours</strong>Runs on Cloudflare Workers, D1, and R2 in your own account. No hosted service sits between you and your visitors, and nothing leaves your account.</div>
-  <div><strong>Free to deploy, as often as you like</strong>MIT licensed, with no per-site or per-event fee from Vizoalica. Cloudflare bills only the usage in your own account. <a href="/operations/cost-model">Cost model</a></div>
-  <div><strong>It models your site, so people do not have to</strong>Instead of people reading every page to decide what to track, your assistant crawls the site read-only, drafts its key calls to action and funnels with you, and deploys the spec after you confirm. <a href="/operations/crawl">How crawling works</a></div>
-</div>
 
 ## See it answer
 
@@ -79,7 +78,7 @@ vizoalica console
 
 ## Built in the open
 
-Vizoalica is [open source under the MIT license](https://github.com/ehud-am/vizoalica/blob/main/LICENSE). Read how it handles data in the [privacy defaults](/operations/privacy), what it costs to run in the [cost model](/operations/cost-model), and what changed in the [release notes](/releases/v0.21.0).
+Vizoalica is [open source under the MIT license](https://github.com/ehud-am/vizoalica/blob/main/LICENSE). Read how it handles data in the [privacy defaults](/operations/privacy), what it costs to run in the [cost model](/operations/cost-model), and what changed in the [changelog](/releases/v0.21.1).
 
 ## Help shape it
 

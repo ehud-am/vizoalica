@@ -162,3 +162,24 @@
 .vp-doc .custom-block.danger code {
   color: var(--vp-c-text-1);
 }
+
+/* Footer shown on every page. It sits above the fixed sidebar when scrolled to the end. */
+.site-footer {
+  position: relative;
+  z-index: 30;
+  padding: 24px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--vp-c-text-2);
+  background: var(--vp-c-bg);
+  border-top: 1px solid var(--vp-c-gutter);
+}
+
+.site-footer p {
+  margin: 4px 0;
+}
+
+.site-footer a {
+  color: var(--vp-c-brand-1);
+  text-decoration: underline;
+}

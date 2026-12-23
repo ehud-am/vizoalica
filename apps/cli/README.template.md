@@ -1,7 +1,7 @@
 # Vizoalica
 
-Privacy-first, self-hosted web analytics that runs in your own Cloudflare account (Workers, D1, and R2).
-No cookies, no third parties, and your data stays yours.
+Web analytics for the AI age. Free, open source, and running in your own Cloudflare account (Workers, D1, and R2):
+your AI assistant learns your site, models its goals and funnels, and answers from your own data.
 
 Website: <https://vizoalica.dev> · Source: <https://github.com/ehud-am/vizoalica>
 
@@ -19,10 +19,10 @@ Website: <https://vizoalica.dev> · Source: <https://github.com/ehud-am/vizoalic
 
 ## Why Vizoalica
 
-- **Self-deployed, and your data never leaves your account.** Vizoalica runs on Cloudflare Workers, D1, and R2 that you own. No hosted service sits between you and your visitors' data, and nothing is sent to a third party.
-- **Free to deploy, as often as you like.** MIT licensed, with no per-site, per-event, or per-seat fee from Vizoalica. Deploy as many environments and websites as you want; Cloudflare bills only the usage in your own account ([cost model](https://vizoalica.dev/operations/cost-model)).
-- **Cookieless and privacy-first.** One script tag, nothing stored in visitors' browsers, and no form values, typed text, or session replay.
-- **It models your website for you, so people do not have to.** Analytics usually needs someone to read every page and decide which buttons, pages, and funnels matter. Vizoalica is AI-first instead: you ask your assistant to crawl your website (`/vizoalica crawl <address>`). It drives a browser through the site, read-only and without logging in, drafts what the site does, its key calls to action, and the funnels worth modeling, asks you a few questions to fine-tune it, and then, if you agree, deploys it as that website's spec in an environment of your choice. Each funnel step becomes a goal.
+- **Born in the AI age.** No tagging plan to write, no dashboards to build by hand. Ask your assistant to crawl your site (`/vizoalica crawl <address>`). It browses read-only, learns your pages, calls to action, and how they connect, and drafts a spec of events, goals, and funnels with you. You confirm, it deploys. When the site changes, crawl again and review what changed. See [how crawling works](https://vizoalica.dev/operations/crawl).
+- **Really free.** MIT licensed, with no paid or enterprise edition, and no per-site, per-event, or per-seat fee from Vizoalica.
+- **As private as it gets.** The data is yours, not ours. Everything runs in your own Cloudflare account, with no Vizoalica-hosted service in between and nothing sent to us or to a third party. Cookieless, with no form values, typed text, or session replay.
+- **Cost-effective.** No subscription. Cloudflare bills only the usage in your own account, and the platform is designed to keep writes per event low ([cost model](https://vizoalica.dev/operations/cost-model)).
 
 ## Install
 

@@ -1,11 +1,11 @@
 ---
 title: 'Quick start'
-description: 'Three commands: install Vizoalica from npm, deploy a backend to your own Cloudflare account, and open the console. Then add one script tag to your website.'
+description: 'Three commands: install Vizoalica from npm, deploy a free, private backend to your own Cloudflare account, and open the console. Then add one script tag, and let your AI assistant model your site.'
 ---
 
 # Quick start
 
-Three commands give you your own analytics backend in your Cloudflare account and a console to read it. No source checkout is needed.
+Three commands give you your own analytics backend in your Cloudflare account and a console to read it. It is free and open source, the data stays in your account, and there is nothing to configure per page: your AI assistant models the site for you later. No source checkout is needed.
 
 ```sh
 npm install -g vizoalica

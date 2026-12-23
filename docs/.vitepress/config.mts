@@ -8,7 +8,7 @@ const REPO = 'https://github.com/ehud-am/vizoalica';
 // is built with DOCS_BASE=/vizoalica/ because a project site lives under that path.
 const BASE = normalizeBase(process.env.DOCS_BASE);
 const DESCRIPTION =
-  'Open-source, self-hosted, privacy-first web and product analytics that runs in your own Cloudflare account. One command sets it up, and your visitors’ data stays in infrastructure you control.';
+  'Free, open-source web analytics for the AI age. Your AI assistant models your site, and your visitors’ data stays in your own Cloudflare account, with no subscription.';
 
 function normalizeBase(value: string | undefined): string {
   if (!value || value === '/') return '/';
@@ -114,7 +114,14 @@ export default defineConfig({
     siteTitle: false,
     nav,
     sidebar,
-    socialLinks: [{ icon: 'github', link: REPO, ariaLabel: 'Vizoalica on GitHub' }],
+    socialLinks: [
+      { icon: 'github', link: REPO, ariaLabel: 'Vizoalica on GitHub' },
+      {
+        icon: 'npm',
+        link: 'https://www.npmjs.com/package/vizoalica',
+        ariaLabel: 'Vizoalica on npm'
+      }
+    ],
     // An empty label leaves the button named by its visible text ("Search" and the shortcut), which is
     // what voice-control users say; a fixed "Search" label hides the shortcut from the name.
     search: {
@@ -122,10 +129,6 @@ export default defineConfig({
       options: { translations: { button: { buttonText: 'Search', buttonAriaLabel: '' } } }
     },
     editLink: { pattern: `${REPO}/edit/main/docs/:path`, text: 'Edit this page on GitHub' },
-    outline: { level: [2, 3], label: 'On this page' },
-    footer: {
-      message: `Released under the MIT License. Visitor data stays in your own Cloudflare account. <a href="${BASE}community">Ideas and contributions are welcome.</a>`,
-      copyright: 'Vizoalica'
-    }
+    outline: { level: [2, 3], label: 'On this page' }
   }
 });

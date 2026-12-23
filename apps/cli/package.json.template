@@ -1,7 +1,7 @@
 {
   "name": "vizoalica",
   "version": "__VERSION__",
-  "description": "Open-source, self-hosted, privacy-first web and product analytics on Cloudflare Workers, D1, and R2. Add one script tag to your site, then read results in a local console or ask your AI assistant (MCP). Run `vizoalica env add` to set it up.",
+  "description": "Web analytics for the AI age. Free, open-source, privacy-first analytics on Cloudflare Workers, D1, and R2 in your own account. Add one script tag to your site, then read results in a local console or ask your AI assistant (MCP). Run `vizoalica env add` to set it up.",
   "keywords": [
     "analytics",
     "web-analytics",

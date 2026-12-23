@@ -9,7 +9,7 @@ Vizoalica is open source and built in the open. It gets better when the people w
 works, what does not, and what is missing. You do not need to write code, and small contributions
 count.
 
-Everything happens on [GitHub](https://github.com/ehud-am/vizoalica), so there is one place to look.
+Everything happens on [GitHub](https://github.com/ehud-am/vizoalica), so there is one place to look. The package is on [npm](https://www.npmjs.com/package/vizoalica).
 
 <div class="promo-steps">
   <div><strong>Share an idea</strong>What would make Vizoalica more useful to you? A rough thought is fine. <a href="https://github.com/ehud-am/vizoalica/discussions/categories/ideas">Start a discussion</a></div>
