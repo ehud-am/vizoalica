@@ -114,7 +114,14 @@ export default defineConfig({
     siteTitle: false,
     nav,
     sidebar,
-    socialLinks: [{ icon: 'github', link: REPO, ariaLabel: 'Vizoalica on GitHub' }],
+    socialLinks: [
+      { icon: 'github', link: REPO, ariaLabel: 'Vizoalica on GitHub' },
+      {
+        icon: 'npm',
+        link: 'https://www.npmjs.com/package/vizoalica',
+        ariaLabel: 'Vizoalica on npm'
+      }
+    ],
     // An empty label leaves the button named by its visible text ("Search" and the shortcut), which is
     // what voice-control users say; a fixed "Search" label hides the shortcut from the name.
     search: {
