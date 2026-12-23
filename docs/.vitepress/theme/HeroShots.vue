@@ -31,7 +31,10 @@ import overview from '../../assets/console-overview-light.png';
         <ul>
           <li>have a Cloudflare account, or are happy to create a free one;</li>
           <li>are comfortable running a few commands in a terminal;</li>
-          <li>want your analytics in your own account, and your AI assistant able to read them.</li>
+          <li>
+            want free, open-source analytics in your own account, with your AI assistant modeling
+            the site and reading the data.
+          </li>
         </ul>
       </div>
       <div>

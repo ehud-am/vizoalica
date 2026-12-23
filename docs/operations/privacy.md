@@ -1,6 +1,6 @@
 # Privacy Defaults
 
-Vizoalica is designed to collect minimal product analytics data by default.
+Vizoalica is designed to collect minimal product analytics data by default. The data is yours, not ours: it is stored only in your own Cloudflare account, and no Vizoalica-hosted service receives it.
 
 ## What the browser SDK collects by default
 

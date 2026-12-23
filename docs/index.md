@@ -28,12 +28,16 @@ hero:
       text: View on npm
       link: https://www.npmjs.com/package/vizoalica
 features:
+  - title: Born in the AI age
+    details: No tagging plan to write and no dashboards to build by hand. Ask your assistant to crawl your site with <code>/vizoalica crawl</code>. It browses read-only, learns your pages, calls to action, and how they connect, and drafts a spec of events, goals, and funnels with you. You confirm, it deploys. When the site changes, crawl again and review what changed. <a href="/operations/crawl">How crawling works</a>.
+  - title: Really free
+    details: MIT licensed, with no paid or enterprise edition, and no per-site, per-event, or per-seat fee from Vizoalica. Deploy as many backends and websites as you like.
+  - title: As private as it gets
+    details: The data is yours, not ours. Vizoalica runs on Cloudflare Workers, D1, and R2 in your own account, with no Vizoalica-hosted service in between and nothing sent to us or to a third party. <a href="/operations/privacy">Privacy defaults</a>.
+  - title: Cost-effective
+    details: No subscription. Cloudflare bills only the usage in your own account, and the platform is designed to keep writes per event low. <a href="/operations/cost-model">Cost model</a>.
   - title: Ask your AI assistant
     details: A local, read-only MCP server and skill for Claude Code, Claude Desktop, Codex, and Cursor. One command, <code>vizoalica mcp install</code>, sets it up, and every answer names the environment it came from. <a href="/operations/ai">How it works</a>.
-  - title: It models your website
-    details: Ask your assistant to crawl your site with <code>/vizoalica crawl</code>. It browses read-only, drafts what the site does, its key calls to action, and funnels to model, asks you a few questions, and deploys the spec to an environment after you confirm. <a href="/operations/crawl">How crawling works</a>.
-  - title: Your data, your account
-    details: Vizoalica runs on Cloudflare Workers, D1, and R2 in your own account. There is no hosted service between you and your visitors’ data.
   - title: One script tag, no cookies
     details: Add one tag to any site, including GitHub Pages, Netlify, and WordPress. Nothing is stored in visitors’ browsers, and unique visitors are counted with an identifier that changes every day. It never collects form values, page text, or session replay.
   - title: A few commands to install
@@ -45,15 +49,6 @@ features:
   - title: Made to be read by people and agents
     details: Plain Markdown guides and an <a href="/llms.txt">llms.txt</a>, so coding agents can help you set it up.
 ---
-
-## Why Vizoalica
-
-<div class="promo-steps">
-  <div><strong>Born in the AI age</strong>No tagging plan to write, no dashboards to build by hand. Your assistant crawls the site read-only, learns its pages, calls to action, and how they connect, and drafts a spec of events, goals, and funnels with you. You confirm, it deploys. When the site changes, crawl again and review what changed. <a href="/operations/crawl">How crawling works</a></div>
-  <div><strong>Really free</strong>MIT licensed, with no paid or enterprise edition, and no per-site, per-event, or per-seat fee from Vizoalica.</div>
-  <div><strong>As private as it gets</strong>The data is yours, not ours. It runs in your own Cloudflare account, with no Vizoalica-hosted service in between and nothing sent to us or to a third party.</div>
-  <div><strong>Cost-effective</strong>No subscription. Cloudflare bills only the usage in your own account, and the platform is designed to keep writes per event low. <a href="/operations/cost-model">Cost model</a></div>
-</div>
 
 ## See it answer
 

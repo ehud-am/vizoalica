@@ -5,6 +5,8 @@ description: 'Let your AI assistant crawl a website with a browser, read-only, d
 
 # Crawl your website
 
+This is how Vizoalica avoids heavy setup. You do not write a tagging plan or update configuration by hand each time your pages change: the assistant learns the site, drafts the spec, and you review it. After the site changes, crawl again and review what changed.
+
 Ask your AI assistant to crawl a website. It starts at the home page, drives a browser through the site the way a
 first-time visitor would, and drafts a **spec**: what the site does, its pages, its calls to action (CTAs), and
 funnels worth modeling. It asks you a few questions to fine-tune the spec, then asks whether to deploy it to an

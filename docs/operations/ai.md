@@ -1,5 +1,7 @@
 # Use Vizoalica with AI
 
+Vizoalica was built for the AI age: your assistant learns your site, drafts its goals and funnels, and answers from data that stays in your own Cloudflare account. There is no tagging plan to maintain and no dashboards to build by hand.
+
 Ask an AI assistant about your analytics in plain words: "How did traffic change this week?", "Which buttons
 on /pricing get clicked?", "Is my new site sending data?", "Does prod need an update?". Vizoalica gives the
 assistant two things:
