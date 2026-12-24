@@ -9,10 +9,19 @@ import type { VizoalicaConfig } from './types.js';
 import type { ActionObservation } from './actions.js';
 import { currentPage, currentReferrer } from './privacy.js';
 
+let fallbackCounter = 0;
+
 function randomId(prefix: string): string {
   const cryptoObj = globalThis.crypto;
   if (cryptoObj?.randomUUID) return `${prefix}_${cryptoObj.randomUUID()}`;
-  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}`;
+  if (cryptoObj?.getRandomValues) {
+    const bytes = cryptoObj.getRandomValues(new Uint8Array(12));
+    return `${prefix}_${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}`;
+  }
+  // No Web Crypto at all (very old browsers): the id only separates page loads and is not a secret,
+  // so a timestamp and a counter are enough.
+  fallbackCounter += 1;
+  return `${prefix}_${Date.now().toString(36)}_${fallbackCounter.toString(36)}`;
 }
 
 /**

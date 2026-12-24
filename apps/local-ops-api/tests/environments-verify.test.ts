@@ -96,7 +96,7 @@ describe('verifyEnvironment', () => {
     const stub = stubWorker({ role: 'admin', ...current });
     const worker = stub.fetchMock.getMockImplementation()!;
     stub.fetchMock.mockImplementation(async (input, init) =>
-      String(input).startsWith('https://api.cloudflare.com')
+      new URL(String(input)).hostname === 'api.cloudflare.com'
         ? Response.json({ success: false }, { status: 401 })
         : worker(input, init)
     );

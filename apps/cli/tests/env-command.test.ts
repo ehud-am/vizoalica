@@ -494,7 +494,7 @@ describe('vizoalica env add', () => {
     const stubbed = worker();
     const cf = stubbed.fetchMock.getMockImplementation()!;
     stubbed.fetchMock.mockImplementation(async (input, init) =>
-      String(input).startsWith('https://api.cloudflare.com')
+      new URL(String(input)).hostname === 'api.cloudflare.com'
         ? Response.json({ result: { status: 'active' } })
         : cf(input, init)
     );
