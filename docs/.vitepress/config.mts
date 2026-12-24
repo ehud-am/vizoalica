@@ -100,17 +100,15 @@ export default defineConfig({
       ['meta', { property: 'og:description', content: description }]
     ];
   },
+  // The site is light only: no dark theme and no appearance switch.
+  appearance: false,
   markdown: {
     // The high-contrast syntax themes keep every code token above the 4.5:1 minimum.
-    theme: { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' },
+    theme: 'github-light-high-contrast',
     config: linkOutsideDocsToGithub
   },
   themeConfig: {
-    logo: {
-      light: '/brand/vizoalica-lockup-light.svg',
-      dark: '/brand/vizoalica-lockup-dark.svg',
-      alt: 'Vizoalica'
-    },
+    logo: { src: '/brand/vizoalica-lockup-light.svg', alt: 'Vizoalica' },
     siteTitle: false,
     nav,
     sidebar,
