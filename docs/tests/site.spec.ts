@@ -112,9 +112,10 @@ test('every page loads with a title, a description, a canonical link, and one ma
   expect(missing?.status()).toBe(404);
 });
 
-// One test per colour scheme, each with room for a slower CI runner: axe scans every page.
-for (const scheme of ['light', 'dark'] as const) {
-  test(`has no serious accessibility findings on any page (${scheme})`, async ({ page }) => {
+// The site is light only. A browser that prefers dark must still get the light site, so that is
+// what is scanned. Axe scans every page, so allow a slower CI runner.
+for (const scheme of ['dark'] as const) {
+  test(`has no serious accessibility findings on any page (light site, browser prefers ${scheme})`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.emulateMedia({ colorScheme: scheme });
     for (const path of PAGES) {
