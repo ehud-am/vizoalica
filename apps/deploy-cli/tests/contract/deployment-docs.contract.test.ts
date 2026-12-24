@@ -285,7 +285,7 @@ describe('deployment documentation contract', () => {
     const pages = await text('docs/operations/pages.md');
     const combined = `${readme}\n${sdk}\n${pages}`;
     // The project is chosen first, on the add page, and is never pre-filled.
-    expect(readme).toMatch(/Add website[\s\S]*empty,\s+required project choice/i);
+    expect(readme).toMatch(/pick your project at the top[\s\S]*Add website/i);
     expect(combined).toMatch(/Static snippet/);
     expect(combined).toMatch(/Dynamic configuration/);
     expect(combined).toMatch(/public browser configuration/i);

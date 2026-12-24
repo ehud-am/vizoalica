@@ -1,6 +1,7 @@
 import { makeTrace, noTrace, type Trace } from '../../local-ops-api/src/trace.js';
 import { consoleCommand, type ConsoleDeps } from './console-command.js';
 import { deployCommand } from './deploy-command.js';
+import { doctorCommand, type DoctorDeps } from './doctor-command.js';
 import { envCommand, type EnvDeps } from './env-command.js';
 import { mcpCommand } from './mcp-command.js';
 import { rotateCommand } from './rotate-command.js';
@@ -14,6 +15,7 @@ export type MainDeps = ConsoleDeps &
     >;
     nodeVersion: string;
     platform: NodeJS.Platform;
+    npmVersion?: DoctorDeps['npmVersion'];
   };
 
 /** Commands that still need a source checkout of the repository. */
@@ -22,7 +24,6 @@ const CHECKOUT_COMMANDS = new Set([
   'purge-deleted',
   'demo',
   'setup',
-  'doctor',
   'verify',
   'status',
   'show'
@@ -50,6 +51,7 @@ export function help(): string {
     '  deploy <environment>  Create a backend (--apply) or bring one to this version (--update) [Cloudflare];',
     '                        --status reads its version and health [read-only];',
     '                        with no option it shows the plan [read-only]. Run "vizoalica deploy"',
+    '  doctor                Check this computer is ready: Node.js, npm, Cloudflare access [read-only]',
     '  rotate <environment> <secret>  Replace a secret: admin, token, digest, or all [Cloudflare]',
     '  console [--no-open]   Start the console on this computer: websites, results, access. Changes made',
     '                        in it go to the backend [backend]',
@@ -98,6 +100,8 @@ export async function main(args: readonly string[], deps: MainDeps): Promise<num
     deps.out(`${deps.version}\n`);
     return 0;
   }
+  // Before the Node.js and platform checks below, so it can report those problems itself.
+  if (command === 'doctor') return doctorCommand(rest, deps);
   if (Number(deps.nodeVersion.split('.')[0]) < 22) {
     deps.err(
       `Vizoalica needs Node.js 22 or newer, and this is Node.js ${deps.nodeVersion}.\nInstall a current Node.js from https://nodejs.org, then run this again.\n`

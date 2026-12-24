@@ -30,6 +30,7 @@ You need Node.js 22 or newer on macOS or Linux, and a Cloudflare account.
 
 ```sh
 npm install -g vizoalica
+vizoalica doctor           # checks this computer is ready; changes nothing
 vizoalica env add prod    # deploys a new backend for "prod", or connects one you already have
 vizoalica console
 ```
@@ -92,6 +93,7 @@ environments (`environments.json`, which you can also edit by hand) is readable 
 
 | Command                                           | What it does                                                         |
 | ------------------------------------------------- | -------------------------------------------------------------------- |
+| `vizoalica doctor`                                | Check this computer is ready: Node.js, npm, Cloudflare access        |
 | `vizoalica env add [name]`                        | Add an environment: deploy a new backend, or connect an existing one |
 | `vizoalica env list`, `update`, `remove`, `check` | Show, change, forget, or verify environments                         |
 | `vizoalica deploy <name> [--apply \| --update]`   | Create a backend on its own, or update it; `--update --all` does all |
