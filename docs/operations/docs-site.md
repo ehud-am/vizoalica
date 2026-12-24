@@ -14,7 +14,7 @@ setup below, the workflow still builds and checks the site on every change; it j
 | Event                                                                     | What happens                                                                                                                                                                                                                |
 | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A pull request that changes `docs/` (or the files the site is built from) | The site is built and checked: accessibility in light and dark, response headers, no third-party requests, search, phone width, reading without JavaScript. Nothing is published and no Cloudflare credential is available. |
-| A push to `main` with such a change                                       | The same build and checks, then **publish**, if the Pages project is configured. If it is not, the run reports a notice and skips publishing.                                                                               |
+| A push to `main` with such a change                                       | The same build and checks, then **publish**, if the Pages project is configured. If it is not, the run fails with an error (so a missing setup is never silent) and nothing is published.                                   |
 | **Run workflow** in the Actions tab (on `main`)                           | Same as a push to `main`. Use it for the first publish and to republish.                                                                                                                                                    |
 
 The workflow is [`.github/workflows/docs-site.yml`](https://github.com/ehud-am/vizoalica/blob/main/.github/workflows/docs-site.yml).
@@ -106,7 +106,7 @@ gh variable set VIZOALICA_GITHUB_PAGES --body true
 
 The first turns on GitHub Pages with **GitHub Actions** as the source, and GitHub creates a
 `github-pages` environment that only the default branch can deploy to. The second is what turns
-publishing on: until it is set, the workflow builds and checks the copy and reports a notice.
+publishing on: until it is set, the workflow builds and checks the copy and fails the run on main with an error.
 
 Then run **Actions → Docs site on GitHub Pages → Run workflow** on `main`. The address appears in the
 run and under **Settings → Pages**.

@@ -28,9 +28,9 @@
 
 **Vizoalica** is an open-source (MIT) web and product analytics platform that you host yourself on
 Cloudflare Workers, D1, and R2. One script tag on your site sends privacy-filtered page views, clicks,
-and custom events to your own backend. A local console shows traffic over time, top pages, referrers,
-browsers, devices, unique visitors, and countries, and a local MCP server lets your AI assistant
-answer questions from the same data. Visitor data stays in your own Cloudflare account.
+and custom events to your own backend. A local console shows traffic over time, top pages, actions, rage
+clicks, referrers, campaigns, goals, funnels, countries, browsers, and devices, and a local MCP server lets
+your AI assistant answer questions from the same data. Visitor data stays in your own Cloudflare account.
 
 ## Why Vizoalica
 
@@ -50,7 +50,7 @@ answer questions from the same data. Visitor data stays in your own Cloudflare a
 - **Install on a website:** one script tag, on any host. Nothing is stored in visitors' browsers: no cookies, no local storage. (Only if you opt your own browser out of being counted, with `?vizoalica_ignore=1`, does it store one value on your own device.)
 - **No-script pages:** an optional 1x1 image counts views of a README or any page that cannot run the script. See [Count views of a README](docs/operations/pixel.md).
 - **Runs on:** Cloudflare Workers (event ingestion and admin API), D1 (aggregates), and R2 (raw event batches), all in your account.
-- **Collects:** page views (each screen of a single-page site, with identifiers such as `/orders/8841` grouped as `/orders/:id`), clicks on buttons and links as **actions** (and a count of rage clicks, bursts of rapid clicks on one control), custom events, the UTM source, medium and campaign of the landing address, and goal conversions and page-grouping rules you define (definitions and counts only), with URLs, referrers, and properties minimised before delivery. It never collects form values, typed text, page text, click positions, or session replay, and it records the consent state on every event.
+- **Collects:** page views (each screen of a single-page site, with identifiers such as `/orders/8841` grouped as `/orders/:id`), clicks on buttons and links as **actions** (and a count of rage clicks, bursts of rapid clicks on one control), custom events, the UTM source, medium and campaign of the landing address, goal conversions, funnel steps (counted per visitor per day, with a daily-rotating identifier), and page-grouping rules you define (definitions and counts only), with URLs, referrers, and properties minimised before delivery. It never collects form values, typed text, page text, click positions, or session replay, and it records the consent state on every event.
 - **Standards:** CloudEvents batches, JSON Schema validation, and optional short-lived signed (JWT/JOSE) ingest tokens.
 - **Setup:** `npm install -g vizoalica`, `vizoalica env add prod` (deploys the backend to your Cloudflare account, explaining each question), then `vizoalica console`. You need Node.js 22 or newer and a Cloudflare account. macOS and Linux are supported; Windows is not yet.
 - **License:** MIT.
@@ -82,12 +82,16 @@ you and shows none of them:
 
 ## Step 1: Install the vizoalica cli
 
-You need Node.js 22 or newer on macOS or Linux, and a Cloudflare account. No source checkout is required.
+You need Node.js 22 or newer on macOS or Linux (on Windows, use WSL), and a Cloudflare account. No source
+checkout is required.
 
 ```sh
 npm install -g vizoalica
+vizoalica doctor      # checks this computer is ready; changes nothing
 vizoalica help
 ```
+
+New to the terms? See the [glossary](docs/get-started.md#the-five-terms).
 
 Update with `npm update -g vizoalica`; remove with `npm uninstall -g vizoalica`. Your settings stay in
 `~/.config/vizoalica/`.
@@ -105,9 +109,10 @@ One command creates your backend in your Cloudflare account and saves it on this
 vizoalica env add prod
 ```
 
-Have a Cloudflare API token ready with **Workers Scripts: Edit, D1: Edit, Workers R2 Storage: Edit, and Account
-Settings: Read** (My Profile → API Tokens → Create Token → Custom token), and R2 enabled on the account. It asks
-one question at a time and explains each. Say **yes** to deploying. It creates a D1 database, an R2 bucket, and
+Have R2 enabled on your Cloudflare account. The command asks one question at a time and explains each. Say
+**yes** to deploying; it then asks how to reach your Cloudflare account: sign in in your browser (the default),
+or paste an API token with **Workers Scripts: Edit, D1: Edit, Workers R2 Storage: Edit, and Account Settings:
+Read** (it links to a form with those filled in). It creates a D1 database, an R2 bucket, and
 a Worker named `prod-vizoalica-…`, then checks that they work. It never changes or deletes anything that already
 exists, and Ctrl-C stops without changing anything. Add `--verbose` to see each step.
 
@@ -116,7 +121,8 @@ readable only by you, and never printed. The token secret is needed only by webs
 tokens; get it when you first need it with `vizoalica rotate prod token`. Setting this up with an AI coding
 agent? Run this step yourself, so your Cloudflare API token does not pass through an agent conversation.
 
-To script it, give the answers as options; a script needs no terminal:
+To script it, give the answers as options; a script needs no terminal. (A token is needed here, because the
+browser sign-in needs a person.)
 
 ```sh
 export CLOUDFLARE_API_TOKEN=...
@@ -146,9 +152,8 @@ Returning operators: [Start the console day to day](docs/operations/operator-loc
 
 ## Step 3: add your websites
 
-In the console, open **Websites** and choose **Add website**. Its first field is an
-empty, required project choice; then enter the site's address. Saving takes you to that
-website's **Install** page, which shows **one script tag** to paste into your pages:
+In the console, pick your project at the top, open **Websites**, and choose **Add website**. Enter the
+site's address and a name. Saving takes you to that website's **Install** page, which shows **one script tag** to paste into your pages:
 
 ```html
 <script
@@ -164,7 +169,7 @@ website. Any host works: GitHub Pages, Netlify, WordPress, or plain HTML. Nothin
 visitors' browsers; unique visitors are counted with an identifier that changes every day (see
 [privacy defaults](#privacy-defaults)).
 
-**Signed tokens (optional).** Turn on **Require a signed token** for a website whose server can run a
+**Signed tokens (optional).** Turn on **Require a signed token from my site’s server** for a website whose server can run a
 small function, so fake events are harder to send. The Install page then offers two paths:
 **GitHub → Cloudflare Pages** (a generated workflow deploys your site with Vizoalica's
 **dynamic configuration** and token endpoint) or **Paste a snippet** (a **static snippet**, with an
@@ -191,7 +196,7 @@ visitors cannot be told apart. Details: [docs/operations/pixel.md](docs/operatio
 
 ## Step 4: verify it works
 
-Open your site, then choose **Check now** on the website's Install page to see the page views arrive. Want to see the console with data before your own site is connected? From a source
+Open your site, then choose **Check now** on the website's Install page to see the page views arrive. Without the console, [check from the command line](docs/operations/verify.md). Want to see the console with data before your own site is connected? From a source
 checkout, `pnpm vizoalica demo --env <name>` adds sample page views for a make-believe website
 (`pnpm vizoalica demo --env <name> --remove` deletes them).
 
@@ -342,7 +347,7 @@ goes.
 | Console from a checkout, private credential file                   | [Without OneCLI](docs/operations/local-analytics.md)                                           |
 | Console, OneCLI-managed credential                                 | [With OneCLI](docs/operations/onecli.md)                                                       |
 | Daily console startup and mode check                               | [Start the console](docs/operations/operator-local.md)                                         |
-| Using the console: Analytics, Manage, Geography                    | [Using the console](docs/operations/operator-local.md#using-the-console)                       |
+| Using the console: Analytics and Manage                            | [Using the console](docs/operations/operator-local.md#using-the-console)                       |
 | Register, deploy, verify, and remove a website                     | [Website activation](docs/operations/pages.md)                                                 |
 | Browser SDK reference                                              | [Browser SDK](docs/operations/browser-sdk.md)                                                  |
 | What is collected and what is not                                  | [Privacy](docs/operations/privacy.md)                                                          |
@@ -350,7 +355,9 @@ goes.
 | What an owner or analyst key can see, and its environment boundary | [Access keys review](docs/privacy/access-keys-review.md)                                       |
 | D1 and R2 cost and capacity                                        | [Cost model](docs/operations/cost-model.md)                                                    |
 | Publishing the documentation site (vizoalica.dev)                  | [Publishing this site](docs/operations/docs-site.md)                                           |
+| Check an install works, from the command line                      | [Check an install](docs/operations/verify.md)                                                  |
 | Something failed                                                   | [Troubleshooting](docs/operations/troubleshooting.md)                                          |
+| Release cadence, support, and stability                            | [Status and maintenance](docs/status.md)                                                       |
 | Publishing a release, and making the repository public             | [Releases](docs/operations/releases.md), [public checklist](docs/operations/public-release.md) |
 | Getting involved, and where to ask                                 | [Get involved](docs/community.md), [Support](SUPPORT.md)                                       |
 | Vulnerability reports, contributing, brand                         | [Security](SECURITY.md), [Contributing](CONTRIBUTING.md), [Brand](docs/brand.md)               |

@@ -2,7 +2,7 @@ name: Docs site
 
 # Builds and checks the documentation site (docs/) on every change to it, and publishes it to
 # Cloudflare Pages (vizoalica.dev) from the main branch once the one-time setup in
-# docs/operations/docs-site.md has been done. Until then the publish job is skipped, not failed.
+# docs/operations/docs-site.md has been done. Until then the publish job is skipped and the build job fails on main, so a missing setup is never silent.
 
 on:
   push:
@@ -69,13 +69,16 @@ jobs:
       - name: Check the built site (accessibility, headers, no third-party requests, search)
         run: pnpm docs:test
 
-      - name: Say whether publishing is set up
-        if: github.event_name != 'pull_request'
+      # On main, an unset Pages project means vizoalica.dev silently stops following the product (it did
+      # for ten releases), so this fails the run instead of printing a notice nobody reads.
+      - name: Fail when publishing is not set up
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           PAGES_PROJECT: ${{ vars.VIZOALICA_DOCS_PAGES_PROJECT }}
         run: |
           if [ -z "$PAGES_PROJECT" ]; then
-            echo "::notice title=Docs not published::The site built and passed its checks, but publishing is not set up. Follow docs/operations/docs-site.md."
+            echo "::error title=Docs not published::The site built and passed its checks, but publishing is not set up, so vizoalica.dev is not updated. Set the repository variable VIZOALICA_DOCS_PAGES_PROJECT; see docs/operations/docs-site.md."
+            exit 1
           fi
 
   publish:

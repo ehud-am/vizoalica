@@ -13,6 +13,14 @@ vizoalica env add prod    # deploys the backend to your Cloudflare account
 vizoalica console         # opens the console at http://127.0.0.1:4318
 ```
 
+## The five terms
+
+- **Backend**: the Worker, D1 database and R2 bucket that Vizoalica creates in your Cloudflare account.
+- **Environment**: a backend as this computer knows it, by a name you choose (`dev`, `prod`). `vizoalica env` manages them.
+- **Project**: a group of websites in one environment.
+- **Website**: a site you measure. Each has an address and a website key.
+- **Website key**: the public identifier in a website's script tag. It is not a secret. Access keys (admin, owner, analyst) are the secrets, and Vizoalica never prints them.
+
 ## How it fits together
 
 ![Many websites send privacy-filtered events to a backend in your Cloudflare account, which stores raw events in R2 and summaries in D1. Consoles on your computers, and AI assistants through a local MCP server, read the results from that backend.](./assets/at-a-glance.svg)
@@ -32,9 +40,14 @@ vizoalica console         # opens the console at http://127.0.0.1:4318
 
 ```sh
 npm install -g vizoalica
+vizoalica doctor          # optional: checks this computer is ready, and changes nothing
 ```
 
 ## 2. Deploy your backend
+
+::: warning Run this step yourself
+If you use an AI coding agent, run `vizoalica env add` in your own terminal, so your Cloudflare API token does not pass through an agent conversation.
+:::
 
 ```sh
 vizoalica env add prod
@@ -43,10 +56,6 @@ vizoalica env add prod
 It asks one question at a time and explains each. Say **yes** to deploying, then choose how to reach Cloudflare: **1** opens your browser to sign in, **2** takes a pasted token. The first run downloads Wrangler, which takes a minute. It creates a Worker, a D1 database, and an R2 bucket named `prod-vizoalica-…`, then checks that they work. Ctrl-C stops without changing anything.
 
 There is no secret to copy. The admin key is saved for you in `~/.config/vizoalica/environments.json`, readable only by you. A website with one script tag needs nothing else.
-
-::: warning Run this step yourself
-If you use an AI coding agent, run `vizoalica env add` in your own terminal, so your Cloudflare API token does not pass through an agent conversation.
-:::
 
 ## 3. Open the console
 
@@ -58,7 +67,7 @@ It opens `http://127.0.0.1:4318` in your browser. If something is not set up yet
 
 ## 4. Add your website
 
-In the console, open **Websites** → **Add website** and enter the site's address. The website's **Install** page shows one script tag to paste into your pages. Publish your site, then choose **Check now** to confirm page views are arriving. Any host works, including GitHub Pages, Netlify, and WordPress. See the [tour](/tour) for screenshots.
+In the console, open **Websites** → **Add website** and enter the site's address. The website's **Install** page shows one script tag to paste into your pages. Publish your site, then choose **Check now** to confirm page views are arriving, or [check from the command line](/operations/verify). Any host works, including GitHub Pages, Netlify, and WordPress. See the [tour](/tour) for screenshots.
 
 ## 5. Ask your AI assistant (optional)
 

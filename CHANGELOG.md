@@ -4,6 +4,19 @@ All notable changes to Vizoalica are documented in this file.
 
 ## [Unreleased]
 
+## [0.21.3] - 2026-12-24
+
+### Added
+
+- **`vizoalica doctor`**: checks Node.js, the operating system, npm, Cloudflare access, and the environments file, and says how to fix each. Read-only; it contacts nothing.
+- **Check an install** and **Status and maintenance** pages, and a five-term glossary in the quick start, on vizoalica.dev.
+
+### Changed
+
+- **README and npm README now match the code**: the console's reports, funnels in what is collected, browser sign-in as the default way to reach Cloudflare, and adding a website into the project chosen at the top.
+- **Docs site**: the agent warning is the first thing in the deploy step; internal pages sit under a separate "Contributing" group; internal paths are gone from old release notes.
+- **CI**: the docs-site run now fails on main when publishing is not set up, instead of printing a notice.
+
 ## [0.21.2] - 2026-12-23
 
 ### Security

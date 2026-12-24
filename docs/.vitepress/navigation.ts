@@ -37,6 +37,7 @@ export const sidebar: NavGroup[] = [
       { text: 'Ask your AI assistant', link: '/operations/ai' },
       { text: 'Start the console day to day', link: '/operations/operator-local' },
       { text: 'Access keys', link: '/operations/share' },
+      { text: 'Check an install', link: '/operations/verify' },
       { text: 'Troubleshooting', link: '/operations/troubleshooting' }
     ]
   },
@@ -73,6 +74,12 @@ export const sidebar: NavGroup[] = [
     text: 'Project',
     items: [
       { text: 'Get involved', link: '/community' },
+      { text: 'Status and maintenance', link: '/status' }
+    ]
+  },
+  {
+    text: 'Contributing',
+    items: [
       { text: 'Self-hosted releases', link: '/operations/releases' },
       { text: 'Public repository readiness', link: '/operations/public-release' },
       { text: 'Publishing this site', link: '/operations/docs-site' },
@@ -85,6 +92,7 @@ export const sidebar: NavGroup[] = [
     // the accessibility check.
     text: 'Changelog',
     items: [
+      { text: 'v0.21.3', link: '/releases/v0.21.3' },
       { text: 'v0.21.2', link: '/releases/v0.21.2' },
       { text: 'v0.21.1', link: '/releases/v0.21.1' },
       { text: 'v0.21.0', link: '/releases/v0.21.0' },
@@ -94,7 +102,6 @@ export const sidebar: NavGroup[] = [
       { text: 'v0.17.2', link: '/releases/v0.17.2' },
       { text: 'v0.17.1', link: '/releases/v0.17.1' },
       { text: 'v0.17.0', link: '/releases/v0.17.0' },
-      { text: 'v0.16.0', link: '/releases/v0.16.0' },
       { text: 'Older versions (GitHub)', link: 'https://github.com/ehud-am/vizoalica/releases' }
     ]
   }
@@ -107,7 +114,7 @@ export const nav = [
   { text: 'Docs', link: '/operations/deploy' },
   { text: 'Privacy', link: '/operations/privacy' },
   { text: 'Get involved', link: '/community' },
-  { text: 'Changelog', link: '/releases/v0.21.2' }
+  { text: 'Changelog', link: '/releases/v0.21.3' }
 ];
 
 /** Every page address the navigation reaches, without the leading slash. */

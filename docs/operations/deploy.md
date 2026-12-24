@@ -1,5 +1,9 @@
 # Create a backend with `vizoalica deploy`
 
+::: warning Run this step yourself
+If you use an AI coding agent, run `vizoalica env add` and `vizoalica deploy` in your own terminal, so your Cloudflare API token does not pass through an agent conversation.
+:::
+
 `vizoalica deploy <name> --apply` creates your backend: a D1 database, an R2 bucket, and a Worker in your
 Cloudflare account, all named `<name>-vizoalica-…` so [several backends](environments.md) can share one
 account. It works from the installed package (no source checkout). Most people never type it:
