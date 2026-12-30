@@ -2715,3 +2715,6 @@ a.nav-item {
   border-radius: 2px;
   background: var(--map-5);
 }
+.region-map svg {
+  user-select: none;
+}

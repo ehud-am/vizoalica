@@ -45,7 +45,7 @@ describe('RegionMap', () => {
     expect(map.props.pins).toHaveLength(1);
     act(() => map.props.onZoomChange({ scale: 1, translate: [0, 0] }));
     expect(map.props.pins).toEqual([]);
-    expect(map.props.styleFunction({ countryValue: 100 }).fill).toBe('var(--map-7)');
+    expect(map.props.styleFunction({ countryValue: 100 }).fill).toBe('var(--map-4)');
     expect(map.props.styleFunction({}).fill).toBe('var(--map-none)');
   });
 

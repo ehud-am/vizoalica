@@ -79,8 +79,13 @@ export function RegionMap({
         size="responsive"
         projection="equalEarth"
         valueSuffix="page views"
+        labelColor="var(--color-text-primary)"
+        labelHaloColor="var(--color-surface-raised)"
         styleFunction={({ countryValue }) => ({
-          fill: countryValue ? `var(--map-${stepFor(countryValue, min, max)})` : 'var(--map-none)',
+          // The lighter half of the ramp, so state borders stay visible on the busiest country.
+          fill: countryValue
+            ? `var(--map-${Math.ceil(stepFor(countryValue, min, max) / 2)})`
+            : 'var(--map-none)',
           stroke: 'var(--map-outline)',
           strokeWidth: 0.5
         })}
