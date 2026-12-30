@@ -13,6 +13,7 @@ const CHROME = 'Mozilla/5.0 (Windows NT 10.0) Chrome/120.0 Safari/537.36';
 const DIGEST = 'analytics-digest-secret-0123456789abcd';
 const day = new Date().toISOString().slice(0, 10);
 const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+const now = () => new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString();
 
 const rows = (region: string, visitors: number, country = 'US'): ProgressRow[] =>
   Array.from({ length: visitors }, (_, i) => ({ country, region, token: region + i, views: 2 }));
@@ -81,29 +82,27 @@ async function view(
     method: 'POST',
     headers: {
       origin: ORIGIN,
-      'content-type': 'application/json',
+      'content-type': 'application/cloudevents-batch+json',
       'user-agent': agent,
+      'x-vizoalica-source': 'shop-key',
       'cf-connecting-ip': `203.0.113.${visitor}`
     },
-    body: JSON.stringify({
-      publicSourceKey: 'shop-key',
-      events: [
-        {
-          specversion: '1.0',
-          id,
-          type: 'com.vizoalica.page_view.v1',
-          source: ORIGIN,
-          time: new Date().toISOString(),
-          datacontenttype: 'application/json',
-          vizoalicaconsent: consent,
-          data: {
-            page: { url_origin: ORIGIN, url_path: '/', url_query_redacted: false },
-            visitor: { anonymous_id: 'anon' },
-            session: { id: 's' }
-          }
+    body: JSON.stringify([
+      {
+        specversion: '1.0',
+        id,
+        type: 'com.vizoalica.page_view.v1',
+        source: ORIGIN,
+        time: new Date().toISOString(),
+        datacontenttype: 'application/json',
+        vizoalicaconsent: consent,
+        data: {
+          page: { url_origin: ORIGIN, url_path: '/', url_query_redacted: false },
+          visitor: { anonymous_id: 'anon' },
+          session: { id: 's' }
         }
-      ]
-    })
+      }
+    ])
   });
   Object.defineProperty(request, 'cf', { value: { country, regionCode } });
   const response = await worker.fetch(request, env);
@@ -122,8 +121,11 @@ const admin = (env: Env, path: string, init: RequestInit = {}) =>
   );
 const report = async (env: Env) =>
   (await (
-    await admin(env, `/s1/regions/report?start=${day}T00:00:00Z&end=${tomorrow}T00:00:00Z`)
-  ).json()) as { enabled: boolean; countries: unknown[] };
+    await admin(env, `/s1/regions/report?start=${day}T00:00:00.000Z&end=${now()}`)
+  ).json()) as {
+    enabled: boolean;
+    countries: unknown[];
+  };
 const rollUp = (env: Env) =>
   new D1Repositories(env.VIZOALICA_DB, DIGEST).rollUpRegions(tomorrow, '2000-01-01');
 
@@ -196,8 +198,7 @@ describe('regions end to end', () => {
     expect(count(sqlite, 'region_daily')).toBe(1);
     expect((await admin(env, '/s1/regions/report?start=no&end=no')).status).toBe(400);
     expect(
-      (await admin(env, `/nope/regions/report?start=${day}T00:00:00Z&end=${tomorrow}T00:00:00Z`))
-        .status
+      (await admin(env, `/nope/regions/report?start=${day}T00:00:00.000Z&end=${now()}`)).status
     ).toBe(404);
   });
 });
