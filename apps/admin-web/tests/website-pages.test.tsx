@@ -777,6 +777,34 @@ describe('excluding your own visits', () => {
     expect(api.updateWebsite.mock.calls[1]![2]).toMatchObject({ pixelEnabled: true });
   });
 
+  it('switches state counts and the pixel with one click on the website page', async () => {
+    sites.p1 = [{ ...excludedSite(), pixelEnabled: false, regionsEnabled: false }, blog];
+    api.updateWebsite.mockImplementation(async (_p: string, _id: string, change: object) => {
+      sites.p1 = [{ ...(sites.p1![0] as object), ...change }, blog];
+      return sites.p1[0];
+    });
+    go('manage/websites/s1');
+    const user = userEvent.setup();
+    render(<App />);
+    expect(await screen.findByText(/There is no minimum count/)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Turn on state counts' }));
+    expect(api.updateWebsite).toHaveBeenLastCalledWith('p1', 's1', { regionsEnabled: true });
+    expect(await screen.findByRole('link', { name: 'See states and provinces' })).toBeTruthy();
+    await user.click(await screen.findByRole('button', { name: 'Turn off state counts' }));
+    expect(api.updateWebsite).toHaveBeenLastCalledWith('p1', 's1', { regionsEnabled: false });
+    await user.click(await screen.findByRole('button', { name: 'Turn on the pixel' }));
+    expect(api.updateWebsite).toHaveBeenLastCalledWith('p1', 's1', { pixelEnabled: true });
+    expect(await screen.findByRole('button', { name: 'Turn off the pixel' })).toBeTruthy();
+  });
+
+  it('says how to update a backend that cannot count states', async () => {
+    sites.p1 = [excludedSite(), blog];
+    go('manage/websites/s1');
+    render(<App />);
+    expect(await screen.findByText(/This backend is older than 0\.22/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /state counts/ })).toBeNull();
+  });
+
   it('can clear the list', async () => {
     sites.p1 = [excludedSite(), blog];
     go('manage/websites/s1/edit');

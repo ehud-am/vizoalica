@@ -35,7 +35,7 @@ export function RegionTable({
         <p>
           {report.enabled
             ? 'No state or province counts in this range yet.'
-            : 'Turned off for this website. Switch it on under Edit website.'}
+            : 'Turned off for this website. Switch it on from the website page under Manage.'}
         </p>
       );
     return report.countries.map((entry) => {

@@ -109,13 +109,89 @@ function ExcludedVisits({
   );
 }
 
-/** The README snippet when the pixel is on; otherwise what it is and where to switch it on. */
+/** One click to switch a per-website count on or off. */
+function CountSwitch({
+  on,
+  what,
+  busy,
+  onChange
+}: {
+  on: boolean;
+  what: string;
+  busy: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <ActionButton
+      capability="edit-website"
+      className={on ? 'secondary' : 'primary'}
+      disabled={busy}
+      onClick={() => onChange(!on)}
+    >
+      {on ? `Turn off ${what}` : `Turn on ${what}`}
+    </ActionButton>
+  );
+}
+
+/** Whether page views are counted by state or province, with the switch. */
+function RegionsPanel({
+  website,
+  busy,
+  onChange,
+  onView
+}: {
+  website: Website;
+  busy: boolean;
+  onChange: (next: boolean) => void;
+  onView: () => void;
+}) {
+  const docs = 'https://vizoalica.dev/operations/privacy';
+  if (website.regionsEnabled === undefined)
+    return (
+      <p className="hint">
+        This backend is older than 0.22, so it cannot count states or provinces yet. Update it with{' '}
+        <code>vizoalica deploy &lt;name&gt; --update</code>. <a href={docs}>How it works</a>
+      </p>
+    );
+  return (
+    <>
+      <p>
+        {website.regionsEnabled
+          ? 'On. New page views are counted by state or province.'
+          : 'Off. Only country and continent are counted.'}
+      </p>
+      <p className="hint">
+        There is no minimum count: on a low-traffic website a listed place can stand for one person.
+        No city or IP address is stored. <a href={docs}>How it works</a>
+      </p>
+      {website.regionsEnabled && (
+        <p>
+          <a href={hrefFor('analytics/geography')} onClick={onView}>
+            See states and provinces
+          </a>
+        </p>
+      )}
+      <CountSwitch
+        on={website.regionsEnabled}
+        what="state counts"
+        busy={busy}
+        onChange={onChange}
+      />
+    </>
+  );
+}
+
+/** The README snippet when the pixel is on; otherwise what it is, with the switch. */
 function PixelPanel({
   website,
   endpoint,
-  paths
+  paths,
+  busy,
+  onChange
 }: {
   website: Website;
+  busy: boolean;
+  onChange: (next: boolean) => void;
   endpoint?: string;
   paths?: { count: number; max: number; capReached: boolean } | undefined;
 }) {
@@ -153,13 +229,13 @@ function PixelPanel({
           <a href={docs}>How it works</a>
         </p>
       )}
-      <ActionLink
-        capability="edit-website"
-        className="secondary button-link"
-        href={hrefFor('manage/websites/:id/edit', website.id)}
-      >
-        {website.pixelEnabled ? 'Change pixel setting' : 'Turn on the pixel'}
-      </ActionLink>
+      {!website.pixelEnabled && (
+        <p className="hint">
+          An image request carries no origin, so anyone who knows the website key could add fake
+          views.
+        </p>
+      )}
+      <CountSwitch on={website.pixelEnabled} what="the pixel" busy={busy} onChange={onChange} />
     </>
   );
 }
@@ -237,6 +313,13 @@ function WebsiteHub({ website, params }: { website: Website; params?: RouteParam
       flash.show(`Website ${website.name} ${next === 'active' ? 'enabled' : 'disabled'}.`);
       await scope.refreshWebsites();
       void setup.refresh();
+    });
+
+  const setCount = (field: 'regionsEnabled' | 'pixelEnabled', on: boolean, what: string) =>
+    run(async () => {
+      await updateWebsite(projectId, website.id, { [field]: on });
+      flash.show(`${what} turned ${on ? 'on' : 'off'} for ${website.name}.`);
+      await scope.refreshWebsites();
     });
 
   const remove = () =>
@@ -385,7 +468,19 @@ function WebsiteHub({ website, params }: { website: Website; params?: RouteParam
           <PixelPanel
             website={website}
             paths={status?.pixelPaths}
+            busy={busy}
+            onChange={(on) => void setCount('pixelEnabled', on, 'Pixel')}
             {...(workerUrl ? { endpoint: workerUrl } : {})}
+          />
+        </section>
+
+        <section className="detail-card" aria-labelledby="website-regions-heading">
+          <h2 id="website-regions-heading">States and provinces</h2>
+          <RegionsPanel
+            website={website}
+            busy={busy}
+            onChange={(on) => void setCount('regionsEnabled', on, 'State counts')}
+            onView={() => scope.selectWebsite(website.id)}
           />
         </section>
 

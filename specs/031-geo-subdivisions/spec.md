@@ -125,3 +125,10 @@ The release owner approved releasing v0.22.0 with these limits:
 - Some subdivision codes show raw, without a marker.
 - Region codes from a deployed Worker, a real backend update and npm publishing were not validated
   before release.
+
+## Addendum: switches on the website page (v0.22.1)
+
+- The website page MUST show whether state or province counting is on, and switch it with one click for
+  users who can edit the website. The note that there is no minimum count MUST be visible there.
+- The no-script pixel MUST switch the same way, with its forged-view warning visible while off.
+- A backend without the setting MUST get update instructions, not a switch.

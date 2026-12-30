@@ -31,6 +31,7 @@ const PAGES = [
   '/brand',
   '/status',
   '/operations/verify',
+  '/releases/v0.22.1',
   '/releases/v0.22.0',
   '/releases/v0.21.3',
   '/releases/v0.21.2',
