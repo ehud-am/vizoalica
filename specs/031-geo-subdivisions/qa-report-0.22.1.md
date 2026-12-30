@@ -177,3 +177,38 @@ Suggested fix: pass the attribute only while busy,
 
 The open F2 to F4 items are low severity and need not block the release. Screen readers, other
 browsers, a real backend and publishing remain unverified.
+
+## Final re-verification of commit 947e52b
+
+Produced by the same separate QA agent, which did not write the fix and re-ran the checks itself.
+This section supersedes the recommendations above.
+
+- Date: 2026-12-30
+- Commit `947e52b`, branch `032-region-toggle`
+
+### Recommendation
+
+**GO.** N1 and F1 are fixed and no new defect was found. The release decision belongs to the human
+release owner.
+
+### Status
+
+- **N1: fixed.** Probed in Chromium with the switches both off and on. For analyst, unreachable backend
+  and incompatible backend, both switches have `aria-disabled="true"`, dimmed style, a not-allowed
+  cursor and the matching reason; Enter, Space and click sent nothing; axe found no violations. With
+  revoked access (admin and owner) the switches are not shown at all and nothing was sent. Admin and
+  owner with a working connection still have enabled switches. A unit test now covers the analyst.
+- **F1: still fixed.** For both switches, with Enter and Space, on success and failure, focus and a
+  visible outline stayed on the button during and after the save, and repeat presses sent one request.
+- **Open, low, not blocking:** F2.2, F2.3, F3, F4, the rest of F6 (no console browser test reaches the
+  switches) and the flaky `sdk-real-browser.spec.ts:167` assertion.
+
+### Checks re-run
+
+All passed: format, lint, validate (225 files, 2253 passed, 2 skipped), build, coverage (lines 96.95%,
+branches 90.24%), `pnpm audit --audit-level high`, package build and check, docs build, console browser
+tests (94 passed). Install, browser SDK build, deploy-workflow check and docs browser tests were not
+repeated for this commit, which changes only the console page, its tests and this report; they passed on
+`8ed917a`.
+
+Screen readers, other browsers, a real backend and npm publishing remain unverified.
