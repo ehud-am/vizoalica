@@ -231,3 +231,55 @@ zoom-out. Escape hides a marker's tooltip. A second press while enabling is igno
 an unavailable enable button. No page errors, and no axe violations on the zoomed map or the failed-enable page.
 
 The "Not verified" list above still applies.
+
+# Final re-verification: commit dd7fc75
+
+**How this was produced:** by the same separate QA agent, which did not write the code or the fixes. It
+re-ran the checks and probed the production build in a real browser with the mocked API.
+
+- Date: 2026-12-30
+- Commit `dd7fc75bf6b44caaf7386b11498c933329e27308`
+
+## Recommendation
+
+**GO.** No high or medium finding is open. The remaining items are low and can follow in a later release.
+The human release owner decides.
+
+## Checks run
+
+All exited 0, with `NODE_OPTIONS` unset.
+
+| Command | Result |
+| --- | --- |
+| Install, format, lint, build, browser SDK build, package build and check, docs build | pass |
+| `pnpm run validate` | pass: 225 test files, 2259 passed, 2 skipped |
+| `pnpm coverage` | pass: lines 96.92%, branches 90.20%, statements 95.64%, functions 95.66% |
+| `pnpm audit --audit-level high` | no known vulnerabilities |
+| Docs browser tests | 11 passed, 2 skipped (analytics consent) |
+| Console browser tests | 98 passed |
+| The flaky test, repeated | 140 of 140 passed (it failed 1 of 25 before) |
+| The page-jump test and the two map tests, 40 times each | 120 of 120 passed |
+
+## Status
+
+| Finding | Status |
+| --- | --- |
+| F8 country focus outline | **Fixed.** 2.5px at full opacity; clearly visible in both themes, also zoomed in with state borders. |
+| F9 intermittent test | **Fixed.** At 1280 px the switch now moves 5 px when the checks arrive, not 94 px. |
+| F10 silent failure on some pages | **Open, low.** Left as a known item. |
+| F11 marker and confirmation details | **Mostly fixed.** Zooming out keeps focus on the map, the ring no longer grows, the confirmation is beside the button, and the docs are right. See R1 for panning. |
+
+## Remaining, all low
+
+- **R1.** While a marker is focused, panning places the tooltip where the marker was before the movement
+  finished. After one arrow key it sits about 70 px from the marker, and further away after several. It names
+  the marker, and the read-out is correct. Cause: the position is measured one frame into the map's 0.2 s
+  movement.
+- **R2.** The reserved space fits the wide layout only. On phones the content below the Status card still moves
+  195 px when the checks arrive, though the browser kept the message in place in my test. If the checks fail,
+  the content moves up 89 px.
+- **R3.** On a small phone window (390 x 500), with the button near the top, the enable confirmation can end up
+  behind the fixed header. The button label and status still change.
+
+No page errors and no axe violations on the zoomed map in either theme. The "Not verified" list above still
+applies, including CI on GitHub for this commit.
