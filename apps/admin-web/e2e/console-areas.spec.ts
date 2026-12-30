@@ -87,6 +87,10 @@ test('Geography shows every country by full name, a map, and continent totals', 
   // Keyboard reachable: focusing a shaded country reads out its value; Enter leads to its row.
   await map.getByRole('link', { name: /^United States/ }).focus();
   await expect(page.locator('.map-readout')).toContainText('United States:');
+  // By keyboard, the focused country has a full-strength outline.
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(map.locator('a:focus-visible path')).toHaveCSS('stroke-opacity', '1');
   await page.keyboard.press('Enter');
   await expect(page.locator('#country-US')).toBeFocused();
 });
@@ -121,7 +125,16 @@ test('Geography shows state markers once zoomed in, on the same map', async ({ p
   await page.waitForTimeout(300);
   const [at, near] = [(await marker.boundingBox())!, (await tip.first().boundingBox())!];
   expect(Math.abs(at.x - near.x) + Math.abs(at.y - near.y)).toBeLessThan(200);
-  await marker.blur();
+  // The value follows the marker when the map moves, and focus stays on the map when it goes away.
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(400);
+  const [moved, beside] = [(await marker.boundingBox())!, (await tip.first().boundingBox())!];
+  expect(moved.x).not.toBe(at.x);
+  expect(Math.abs(moved.x - beside.x) + Math.abs(moved.y - beside.y)).toBeLessThan(200);
+  await page.keyboard.press('-');
+  await page.keyboard.press('-');
+  await expect(map.locator('[data-map-pin]')).toHaveCount(0);
+  await expect(map.locator('svg[aria-label]')).toBeFocused();
   await expect(map.locator('svg text').filter({ visible: true })).toHaveCount(0);
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });

@@ -140,3 +140,94 @@ appears anywhere. The new website's page is otherwise correct and its switches a
 - Firefox, Safari, forced-colors mode, a physical touch device, and a real screen reader.
 - The two skipped docs tests for analytics consent.
 - CI on GitHub for this commit.
+
+# Re-verification: commit 3eb278e
+
+**How this was produced:** by the same separate QA agent, which did not write the code or the fixes. It
+re-ran every check and probed the production build in a real browser with the mocked API.
+
+- Date: 2026-12-30
+- Commit `3eb278e994ac4c3c22510abc34a056ac2357949b`
+
+## Recommendation
+
+**NO-GO as committed.** F1, F2, F3 and F5 are fixed. Two items remain: F8, a new accessibility finding that
+I missed in the first pass, and F9, a browser test that fails intermittently. F8 breaks the constitution's
+"preserve visible focus" rule and is a regression from v0.22.1; the likely fix is one CSS line. **GO** once F8
+is fixed and F9 is made stable, or if the release owner explicitly accepts them. Nothing found affects stored
+data, permissions or privacy.
+
+## Checks run
+
+`NODE_OPTIONS` was unset. All exited 0 except the console browser tests.
+
+| Command | Result |
+| --- | --- |
+| Install, format, lint, build, browser SDK build | pass |
+| `pnpm run validate` | pass: 225 test files, 2259 passed, 2 skipped |
+| `pnpm coverage` | pass: lines 96.92%, branches 90.22%, statements 95.68%, functions 95.75% |
+| `pnpm audit --audit-level high` | no known vulnerabilities |
+| Package build and check, deploy-workflow check, docs build | pass |
+| Docs browser tests | 11 passed, 2 skipped (analytics consent) |
+| Console browser tests | **96 passed, 1 failed** (F9) |
+
+## Status of the earlier findings
+
+| Finding | Status |
+| --- | --- |
+| F1 marker value on focus | **Fixed.** Tooltip appears beside the marker with its bubble, and the read-out names it, in both themes. |
+| F2 repeated notice | **Fixed.** Shown once, then storage is cleared. A valid choice survives quick reloads and a failed list load. |
+| F3 far-off enable error | **Fixed.** The error is directly above the button at 1280 and 390 px wide. |
+| F4 countries not drawn | **Fixed as documentation.** Spec, changelog and notes now state the limit. |
+| F5 lost focus | **Fixed.** Focus stays on the one button after enabling, disabling, cancelling and a failure. |
+| F6 silent failure after leaving | **Partly fixed.** See F10. |
+| F7 nits | **Fixed.** The size figures match my measurement. |
+
+## New findings
+
+### F8. Medium: the focus outline on countries is too faint to see (regression)
+
+`apps/admin-web/src/styles.css`, `.world-map svg a:focus-visible path`
+
+Reproduce: Geography, Tab to Germany. The rule sets the outline's color and width, but the library's
+`stroke-opacity` of 0.2 still applies (computed style: 2px, opacity 0.2). The outline's contrast with the map
+colors is about 1.3:1 to 1.8:1 in both themes, below the 3:1 that WCAG asks of such indicators. Zoomed in with
+state borders drawn, the focused country cannot be told apart in light mode. At full opacity it would be 3.3:1
+or better on every color tested. v0.22.1 drew this outline at full opacity.
+
+The read-out names the focused country, so the value is available, but its place on the map is not. Axe does
+not detect this. It was already present in `bf044bd`: **my first pass wrongly listed the outline as visible.**
+
+### F9. Medium: one browser test fails intermittently
+
+`apps/admin-web/e2e/website-pages.spec.ts:188`, "a refused switch says why, beside the switch, and stays off"
+
+It failed in the full run, and in 1 of 25 repeats alone, because the message was outside the viewport. The
+test passed in the first pass, and 3eb278e did not change it. CI retries twice, which can hide it.
+
+Likely cause: the Status card grows when its checks finish. With those answers delayed by 600 ms, the switch
+and its message moved down 94 px after the click. I did not reproduce the exact failing position this way.
+Users on a slow connection would see the same jump.
+
+### F10. Low: a failure after leaving shows only on some pages
+
+The message appears on another website's page, the website list and Install. It is still silent on Overview,
+Health, Projects and the website's edit page, which do not render the message area.
+
+### F11. Low: marker focus and confirmation details
+
+- Panning with the arrow keys while a marker is focused leaves its tooltip behind at the old place.
+- Zooming out until markers disappear drops focus to the page body.
+- The marker's focus ring grows with the zoom (about 8 px thick at 4x) and can cover nearby markers.
+- After enabling from the Status card, the confirmation is at the top of the page and can be off screen. The
+  button and status label do change.
+- `docs/operations/operator-local.md` says enable and disable are in the danger zone. They are in the Status
+  card. This was already wrong before this release.
+
+## Also verified
+
+Mouse hover, click and leaving a marker keep the read-out correct, including when the marker disappears on
+zoom-out. Escape hides a marker's tooltip. A second press while enabling is ignored. Read-only users still get
+an unavailable enable button. No page errors, and no axe violations on the zoomed map or the failed-enable page.
+
+The "Not verified" list above still applies.

@@ -193,3 +193,19 @@ test('a refused switch says why, beside the switch, and stays off', async ({ pag
   await expect(setting.getByText(/--update, then try again/)).toBeInViewport();
   await expect(setting.getByRole('button', { name: 'Turn on state counts' })).toBeVisible();
 });
+
+test('the page does not jump when the status checks arrive', async ({ page }) => {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/(status|reachability)$/, async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.goto('/#/manage/websites/site-1');
+  const setting = page.getByRole('region', { name: 'States and provinces' });
+  await expect(page.getByText('Installed.')).toBeVisible();
+  const before = (await setting.boundingBox())!.y;
+  release();
+  await expect(page.getByText('Operational status')).toBeVisible();
+  expect(Math.abs((await setting.boundingBox())!.y - before)).toBeLessThan(24);
+});

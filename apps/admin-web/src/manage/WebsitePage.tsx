@@ -50,8 +50,12 @@ function failureText(caught: unknown): string {
 /** The live region exists before any message does, so assistive technology announces it. */
 function Result({ feedback, place }: { feedback: Feedback | undefined; place: Place }) {
   const shown = feedback?.place === place ? feedback : undefined;
+  const region = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (shown) region.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [shown]);
   return (
-    <div className="setting-result" role="status" aria-live="polite">
+    <div ref={region} className="setting-result" role="status" aria-live="polite">
       {shown && <p className={`notice ${shown.tone}`}>{shown.text}</p>}
     </div>
   );
@@ -394,7 +398,11 @@ function WebsiteHub({ website, params }: { website: Website; params?: RouteParam
     run('status', async () => {
       await updateWebsite(projectId, website.id, { status: next });
       scope.applyWebsiteChange(website.id, { status: next });
-      flash.show(`Website ${website.name} ${next === 'active' ? 'enabled' : 'disabled'}.`);
+      setFeedback({
+        place: 'status',
+        tone: 'success',
+        text: `Website ${website.name} ${next === 'active' ? 'enabled' : 'disabled'}.`
+      });
       void setup.refresh();
     });
 
@@ -470,7 +478,7 @@ function WebsiteHub({ website, params }: { website: Website; params?: RouteParam
         <section className="detail-card" aria-labelledby="website-status-heading">
           <h2 id="website-status-heading">Status</h2>
           {checked === 'loading' && (
-            <p className="metric-empty" aria-busy="true">
+            <p className="metric-empty status-loading" aria-busy="true">
               Checking…
             </p>
           )}

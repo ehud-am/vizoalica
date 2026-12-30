@@ -53,6 +53,28 @@ export function regionPins(report: RegionsReport | undefined, places: Places): M
   );
 }
 
+/** The marker under the pointer or focus; undefined for anything else. */
+const markerOf = (target: EventTarget | null) =>
+  target instanceof Element && target.closest('[data-map-pin]') ? target : undefined;
+
+/**
+ * The library places a tooltip from the pointer only, and only once it is shown, so a focused
+ * marker gives it its own position in the next frame.
+ */
+function placeTooltip(marker: Element) {
+  requestAnimationFrame(() => {
+    if (document.activeElement !== marker) return;
+    const box = marker.getBoundingClientRect();
+    marker.dispatchEvent(
+      new MouseEvent('mousemove', {
+        bubbles: true,
+        clientX: box.left + box.width / 2,
+        clientY: box.top + box.height / 2
+      })
+    );
+  });
+}
+
 /** Moves to the country's row in the tables below the map: its states when listed there. */
 function showInTable(code: string) {
   const target =
@@ -110,27 +132,11 @@ export function GeographyMap({
     };
   };
 
-  /** The marker under the pointer or focus, named by its value; undefined for anything else. */
-  const markerOf = (target: EventTarget) =>
-    target instanceof Element && target.closest('[data-map-pin]') ? target : undefined;
-
   const focusMarker = (event: FocusEvent) => {
     const marker = markerOf(event.target);
     if (!marker) return;
     setActive(marker.getAttribute('aria-label') ?? '');
-    // The library places a tooltip from the pointer only, and only once it is shown, so give it the
-    // marker's own position in the next frame.
-    requestAnimationFrame(() => {
-      if (document.activeElement !== marker) return;
-      const box = marker.getBoundingClientRect();
-      marker.dispatchEvent(
-        new MouseEvent('mousemove', {
-          bubbles: true,
-          clientX: box.left + box.width / 2,
-          clientY: box.top + box.height / 2
-        })
-      );
-    });
+    placeTooltip(marker);
   };
 
   return (
@@ -181,7 +187,13 @@ export function GeographyMap({
           showCountryLabels: false,
           keepOverlappingPins: true
         }}
-        onZoomChange={({ scale }) => setZoomed(scale >= REGION_SCALE)}
+        onZoomChange={({ scale }) => {
+          const focused = markerOf(document.activeElement);
+          if (focused && scale >= REGION_SCALE) placeTooltip(focused);
+          // The markers go away here; focus stays on the map rather than falling to the page.
+          else if (focused) focused.closest<SVGSVGElement>('svg')?.focus();
+          setZoomed(scale >= REGION_SCALE);
+        }}
         detailLevel={report ? 'regions' : 'countries'}
         detailProvider={provider}
         pins={zoomed ? pins : []}

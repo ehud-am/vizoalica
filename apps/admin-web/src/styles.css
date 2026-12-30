@@ -1329,11 +1329,14 @@ a.nav-item {
 }
 .world-map svg a:focus-visible path {
   stroke: var(--color-text-primary) !important;
-  stroke-width: 2 !important;
+  stroke-width: 2.5 !important;
+  stroke-opacity: 1 !important;
 }
 [data-map-pin] circle:focus-visible {
-  outline: 2px solid var(--color-text-primary);
-  outline-offset: 1px;
+  outline: none;
+  stroke: var(--color-text-primary);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
 }
 /* The library sets its zoom buttons' colors inline, for a light page only. */
 .world-map [data-placement='bottom-right'],
@@ -1605,6 +1608,12 @@ a.nav-item {
 }
 .website-page .detail-card h2 + .hint {
   margin-top: 4px;
+}
+/* About as tall as the finished checks, so the page does not move when they arrive. */
+.website-page .status-loading {
+  display: grid;
+  place-content: center;
+  min-height: 296px;
 }
 .website-page .health-grid {
   margin-top: 8px;
