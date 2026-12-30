@@ -29,6 +29,8 @@
   no visitor digest, no position and no element id.
 - **Context per event**: country and continent, browser, operating system, device type (desktop, mobile,
   tablet), bot vs human, referrer (minimised), consent state.
+- **State or province** (off unless the owner switches it on): page views per day, country and subdivision,
+  with no visitor identifier and no minimum count. The 10 leading places per country are listed.
 - **Unique visitors**: counted by the backend from a daily-rotating digest (daily salt, IP address, user agent; the salt is deleted after the day). Nothing is stored in the browser. A person counts once per website per day, so a multi-day range sums daily visitors. There are no visitor identifiers to list.
 
 ## What is never collected
