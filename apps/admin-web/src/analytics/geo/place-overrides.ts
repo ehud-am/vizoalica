@@ -14,7 +14,7 @@ const ROWS: Record<string, ReadonlyArray<readonly [string, string, number, numbe
     ['32', 'Trentino-South Tyrol', 11.3, 46.4],
     ['34', 'Veneto', 11.9, 45.7],
     ['36', 'Friuli-Venezia Giulia', 13.1, 46.1],
-    ['42', 'Liguria', 8.7, 44.3],
+    ['42', 'Liguria', 8.7, 44.45],
     ['45', 'Emilia-Romagna', 11.0, 44.5],
     ['52', 'Tuscany', 11.1, 43.4],
     ['55', 'Umbria', 12.5, 42.9],
@@ -63,9 +63,11 @@ const ROWS: Record<string, ReadonlyArray<readonly [string, string, number, numbe
   ],
   IE: [
     ['D', 'Dublin', -6.26, 53.35],
-    ['C', 'Cork', -8.7, 51.95],
     ['G', 'Galway', -8.9, 53.35],
-    ['L', 'Limerick', -8.75, 52.5]
+    ['C', 'Connacht', -9.0, 53.8],
+    ['L', 'Leinster', -7.0, 53.0],
+    ['M', 'Munster', -8.6, 52.4],
+    ['U', 'Ulster', -7.6, 54.6]
   ],
   NO: [
     ['46', 'Vestland', 6.1, 60.9],
@@ -76,7 +78,7 @@ const ROWS: Record<string, ReadonlyArray<readonly [string, string, number, numbe
     ['20', 'Central Bohemia', 14.6, 49.9],
     ['64', 'South Moravia', 16.6, 49.1]
   ],
-  TW: [['NWT', 'New Taipei', 121.55, 25.0]],
+  TW: [['NWT', 'New Taipei', 121.45, 24.9]],
   PH: [
     ['00', 'Metro Manila', 121.0, 14.6],
     ['40', 'Calabarzon', 121.3, 14.1],

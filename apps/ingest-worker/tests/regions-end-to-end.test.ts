@@ -154,6 +154,16 @@ describe('regions end to end', () => {
     expect(sqlite.prepare('SELECT views FROM region_daily').all()).toEqual([{ views: 1 }]);
   });
 
+  it('accepts the event when the state count cannot be written', async () => {
+    const { env, sqlite } = environment();
+    sqlite.exec(
+      `CREATE TRIGGER region_fail BEFORE INSERT ON region_daily
+       BEGIN SELECT RAISE(ABORT, 'write failed'); END;`
+    );
+    await view(env, 1);
+    expect(count(sqlite, 'region_daily')).toBe(0);
+  });
+
   it('records nothing when off, for bots, denied consent, Tor or an unknown country', async () => {
     const off = environment({ enabled: false });
     await view(off.env, 1);

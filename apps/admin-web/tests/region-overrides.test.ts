@@ -11,6 +11,11 @@ describe('subdivision name overrides', () => {
     expect(PLACE_OVERRIDES.get('RU-MOS')?.name).toBe('Moscow Oblast');
   });
 
+  it('reads the one-letter Irish codes as provinces', () => {
+    expect(PLACE_OVERRIDES.get('IE-L')?.name).toBe('Leinster');
+    expect(PLACE_OVERRIDES.get('IE-C')?.name).toBe('Connacht');
+  });
+
   it('keeps every position on the globe', () => {
     for (const { coordinates } of PLACE_OVERRIDES.values()) {
       expect(Math.abs(coordinates[0])).toBeLessThanOrEqual(180);

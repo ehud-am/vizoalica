@@ -248,3 +248,110 @@ A check on one deployed Worker before release would settle the first two.
 3. M1: correct `docs/tour.md`.
 4. M2: give the map a theme background.
 5. Owner decision, recorded, on M3 to M5 (fix, or accept with a tracked follow-up).
+
+## Re-verification of commit e7e6fe8
+
+**How this was produced.** The same separate QA agent that wrote the report above, started with clean
+context and not involved in writing the code or the fixes, re-ran the checks itself and tested each
+finding against the code and behaviour. Only this report was changed.
+
+- **Date:** 2026-12-30
+- **Commit tested:** `e7e6fe8dba881c19aa249d5b35dec6bd23931347`
+
+### Recommendation: NO-GO until N1 is fixed
+
+N1 is a new defect in the fix for H1: the console gives two Irish provinces the names of the wrong
+places. A missing name is visibly incomplete; a wrong name is silently false. The fix is small. With
+N1 fixed and re-checked, I would recommend GO, provided the release owner records the decisions listed
+below. The release owner decides.
+
+### Commands and results
+
+| Command                                    | Result                                                    |
+| ------------------------------------------ | --------------------------------------------------------- |
+| `pnpm install --frozen-lockfile`           | Pass                                                      |
+| `pnpm run format:check`                    | Pass                                                      |
+| `pnpm run lint`                            | Pass                                                      |
+| `pnpm run validate`                        | Pass: 225 files, 2247 tests passed, 2 skipped             |
+| `pnpm run build`                           | Pass                                                      |
+| `pnpm browser-sdk:build`                   | Pass                                                      |
+| `pnpm coverage`                            | Pass: lines 96.89%, branches **90.10%**, statements 95.66% |
+| `pnpm audit --audit-level high`, `pnpm audit` | Pass: no known vulnerabilities                         |
+| `pnpm package:build`, `pnpm package:check` | Pass                                                      |
+| `pnpm docs:build`                          | Pass                                                      |
+| Admin web browser tests                    | Pass: 94 of 94                                            |
+| Docs site tests                            | Pass: 11, 2 skipped                                       |
+
+I also repeated the backend probes (write failure, range, switch off, mixed versions, purge, access
+keys) and a browser probe of the Geography page with a mocked report. The upgrade from schema 15 was
+not repeated: the migration did not change.
+
+### New findings
+
+**N1 (High). Irish provinces are named as other places.**
+`apps/admin-web/src/analytics/geo/place-overrides.ts`, the `IE` rows.
+
+| Code   | Console shows | ISO 3166-2 meaning                                  |
+| ------ | ------------- | --------------------------------------------------- |
+| `IE-C` | Cork          | Connaught (province). Cork is `IE-CO`               |
+| `IE-L` | Limerick      | Leinster (province, includes Dublin). Limerick is `IE-LK` |
+| `IE-M` | `M`           | Munster (province, includes Cork and Limerick)      |
+| `IE-U` | `U`           | Ulster (province)                                   |
+
+Sources: the [OMG ISO 3166-2:IE code list](https://omg.org/spec/LCC/Countries/Regions/ISO3166-2-SubdivisionCodes-IE.ttl)
+and [GeoNames](https://www.geonames.org/IE/administrative-division-ireland.html), which also lists the
+four provinces as Ireland's first-level divisions. Reproduction: a report with `IE: L 60, C 15` shows
+"Limerick 60" and "Cork 15" in the table, with markers on those cities. It is likely, though not
+verified here, that Cloudflare sends the province code, in which case Dublin visitors would appear as
+"Limerick". My earlier report listed `L` and `C` as unnamed codes; it did not say what they stand for.
+
+**N2 (Low). Two marker points are off.** `IT-42` (Liguria, `8.7, 44.3`) is outside the Liguria
+outline, in the sea. `TW-NWT` (New Taipei, `121.55, 25.0`) falls inside Taipei City.
+
+**N3 (Low). Release notes.** "A few subdivision codes may show as the raw code" understates it: for
+example 11 of the 14 Czech codes still show as numbers. The stated download size of about 3.6 MB is
+now about 3.2 MB.
+
+**N4 (Low). The new best-effort path has no test.** No Worker test was added for a failing
+`region_daily` write, so a later change could bring M3 back unnoticed. There is still no browser test
+for the feature.
+
+The other hand-written entries: I checked every point against the bundled outlines. Apart from N1 and
+N2, the names agree with ISO 3166-2 as I know it and the points fall in the intended area. `PH-07` is
+outside the coarse outline, which I put down to the outline's detail. The names were not checked
+against an authoritative list except for Ireland. The Moscow entries are correct: the bundled data
+has the two codes swapped, and the override puts both right.
+
+### Status of earlier findings
+
+| Finding | Status          | Evidence                                                                                                                                                                                                                   |
+| ------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| H1      | Partly fixed    | England, New South Wales, Italy, Flanders, Wallonia, Mexico City, Gauteng and Moscow now have names and markers. Some codes remain raw (most Czech ones, some Norwegian and Indian ones, `IE-M`, `IE-U`). Introduced N1.  |
+| H2      | Fixed by notice | The table states the UTC days covered and why totals differ. Figures still cover whole days rather than the chosen range. The notice is only shown when there are rows.                                                    |
+| M1      | Fixed           | `docs/tour.md` now mentions state or province totals.                                                                                                                                                                      |
+| M2      | Fixed           | Dark theme background is `rgb(17,23,34)`. Land without traffic is now faint against it.                                                                                                                                    |
+| M3      | Fixed           | With a failing region write the request returns 202 and logs "state counts not recorded". That count is lost, as best effort implies. A failing campaign or rage-click write still fails the request (predates release). |
+| M4      | Partly fixed    | Status, requirements, edge cases and `contracts/regions.md` updated, and the contract matches behaviour. `spec.md` lines 23, 25, 40, 54 and SC-003 still describe closed days, open-day data and suppression. No `tasks.md`. |
+| M5      | Open            | No change to the map's keyboard access, legend or read-out, and no tracked, time-bounded deferral.                                                                                                                         |
+| L1      | Fixed           | With the switch off and earlier rows: "Counting is now turned off; these are earlier counts."                                                                                                                              |
+| L2      | Fixed           | Package is 3.20 MB download, 11.94 MB unpacked, 412 files. Four small fine-detail files remain (9 KB).                                                                                                                    |
+| L3      | Fixed           | `cost-model.md` has a section for state counts.                                                                                                                                                                            |
+| L4      | Fixed           | All three comments corrected.                                                                                                                                                                                              |
+
+### Security and accessibility
+
+Access keys, website isolation, deleted-website purge and mixed-version behaviour are unchanged from
+the first run. The new warning logs only the error's type name. Audits are clean. axe reported no
+violations on Geography in light or dark, and there is no overflow at 320 px. No screen reader was
+used.
+
+### Decisions for the release owner
+
+1. **M5:** accept the accessibility gap on the zoomable map or require a fix. The constitution needs
+   an accepted deferral to be approved, time-bounded and tracked.
+2. **H1 remainder:** accept that some codes show raw, and word the release note accordingly.
+3. **M4 remainder:** accept the stale acceptance scenarios in `spec.md`, or have them corrected before
+   release.
+4. **Deployment validation:** release without having seen `cf.regionCode` on a deployed Worker, or
+   check one first. This is still not validated, as are a real `deploy --update`, `release.yml` and
+   npm publishing. A check would also show which codes arrive for Ireland.

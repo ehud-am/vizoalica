@@ -12,17 +12,17 @@
 
 ### User Story 1 - See states or provinces of a country (Priority: P1)
 
-An analyst opens Geography, selects a country, and sees its page views by state or province.
+An analyst opens Geography and sees page views by state or province for each country.
 
 **Why this priority**: It is the purpose of the feature.
 
-**Independent Test**: Send traffic from several subdivisions, let the day close, open the country.
+**Independent Test**: Send traffic from several subdivisions, then open Geography.
 
 **Acceptance Scenarios**:
 
-1. **Given** regions are on and a closed day with 25 visitors from Texas, **When** the analyst selects United States, **Then** Texas is listed by name with page views and share.
+1. **Given** regions are on and there are page views from Texas, **When** the analyst opens Geography, **Then** Texas is listed by name with page views and share.
 2. **Given** more than 10 subdivisions with views in a country, **When** the table is shown, **Then** the 10 leading ones are listed and the rest appear within "Other".
-3. **Given** no closed day yet, **When** the country is selected, **Then** the page says data appears after the UTC day ends.
+3. **Given** regions are on and no counts yet, **When** the page is opened, **Then** it says there are no counts in this range.
 
 ---
 
@@ -37,7 +37,7 @@ An operator chooses, per website, whether state or province is counted.
 **Acceptance Scenarios**:
 
 1. **Given** a new or upgraded website, **Then** the setting is off and nothing new is collected.
-2. **Given** the setting is turned off, **Then** collection stops and unprocessed data for the open day is deleted.
+2. **Given** the setting is turned off, **Then** collection stops and earlier counts are kept until they expire.
 
 ---
 
@@ -51,7 +51,7 @@ An analyst asks the assistant for visitors by state or province and gets the sam
 
 **Acceptance Scenarios**:
 
-1. **Given** released counts, **When** asked, **Then** the answer uses the same suppressed values.
+1. **Given** released counts, **When** asked, **Then** the answer uses the same values as the console.
 
 ### Edge Cases
 
@@ -90,7 +90,7 @@ An analyst asks the assistant for visitors by state or province and gets the sam
 
 - **SC-001**: An analyst reaches a country's breakdown in 2 actions or fewer from Geography.
 - **SC-002**: No visitor token or identifier is stored with subdivision counts.
-- **SC-003**: A closed day is visible within 27 hours of its end. [guess]
+- **SC-003**: A page view appears in the report on the same day.
 - **SC-004**: Websites with the setting off store no new data.
 - **SC-005**: Country and continent reports are identical before and after upgrade for the same traffic.
 
