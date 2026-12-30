@@ -258,7 +258,7 @@ export function fakeWorkers(backends: Record<string, FakeBackend>) {
       if (backend.noRegions) return json({ error: 'not_found' }, 404);
       return json({
         enabled: backend.emptyRegions !== 'off',
-        minimumVisitors: 10,
+        topPlaces: 10,
         countries: backend.emptyRegions
           ? []
           : [{ country: 'US', views: 30, regions: [{ region: 'CA', views: 30 }] }]

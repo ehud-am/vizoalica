@@ -158,11 +158,10 @@ The visitor's country is recorded as an aggregate count, shown by full name and 
 continent.
 
 An owner can also switch on **state or province** counts for one website (off by default). The
-region code comes from Cloudflare; no IP address or coordinates are stored. During the UTC day, a
-token that changes daily links a visitor's views. The daily job then keeps only places with at
-least 10 distinct visitors that day, puts the rest and unknown locations in "Other" (widening it
-if needed so a small place cannot be worked out by subtraction), and deletes the tokens. Days
-without that job are deleted unreleased after two days. Bots and denied consent are not counted.
+region code comes from Cloudflare. Only page view totals per day, country and subdivision are
+stored: no IP address, coordinates or visitor token. Each country lists its 10 leading places and
+puts the rest in "Other". There is **no minimum visitor count**, so on a low-traffic website a
+listed place can stand for a single person. Bots and denied consent are not counted.
 
 City, language and facts about people (age, gender, interests) are not collected. The
 [audience attributes review](../privacy/audience-attributes-review.md) records the decision for

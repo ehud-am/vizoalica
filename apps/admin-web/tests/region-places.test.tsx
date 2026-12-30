@@ -17,7 +17,7 @@ const point = (id: string) => ({
 });
 const report = (country: string, codes: string[]) => ({
   enabled: true,
-  minimumVisitors: 10,
+  topPlaces: 10,
   countries: [{ country, views: 1, regions: codes.map((region, i) => ({ region, views: 50 - i })) }]
 });
 

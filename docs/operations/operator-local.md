@@ -72,9 +72,9 @@ totals by continent. Traffic through the Tor network or with no determinable loc
 as such.
 
 To see states and provinces, open **Manage**, edit the website and select **Count visitors by state
-or province**. Counts start the next day. Zoom the map to see a marker per place, labelled with its
-rank in the country and its page views; the table below lists the same values with bars. A place
-needs 10 visitors in a day to be listed. See [privacy](privacy.md#location) and the
+or province**. Zoom the map to see a marker per place, labelled with its
+rank in the country and its page views; the table below lists the same values with bars. Each country lists its
+10 leading places, however few visitors they have. See [privacy](privacy.md#location) and the
 [audience attributes review](../privacy/audience-attributes-review.md).
 
 **Pages** lists each page of your site with its views. A site that shows different screens without

@@ -511,7 +511,7 @@ export const getGoalsReport = (
 };
 export interface RegionsReport {
   enabled: boolean;
-  minimumVisitors: number;
+  topPlaces: number;
   countries: Array<{
     country: string;
     views: number;

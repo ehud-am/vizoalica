@@ -3,7 +3,6 @@ import worker from '../src/index.js';
 import type { Env, R2Bucket } from '../src/env.js';
 import { resetDailySaltCache } from '../src/analytics/daily-visitor.js';
 import { D1Repositories } from '../src/storage/d1-repositories.js';
-import { suppress, type ProgressRow } from '../src/storage/region-rollups.js';
 import { d1, freshDatabase } from './support/sqlite-d1.js';
 
 /** State and province counts through the real Worker and schema. */
@@ -12,34 +11,7 @@ const ORIGIN = 'https://shop.test';
 const CHROME = 'Mozilla/5.0 (Windows NT 10.0) Chrome/120.0 Safari/537.36';
 const DIGEST = 'analytics-digest-secret-0123456789abcd';
 const day = new Date().toISOString().slice(0, 10);
-const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 const now = () => new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString();
-
-const rows = (region: string, visitors: number, country = 'US'): ProgressRow[] =>
-  Array.from({ length: visitors }, (_, i) => ({ country, region, token: region + i, views: 2 }));
-const result = (...all: ProgressRow[][]) =>
-  Object.fromEntries(suppress(all.flat()).map((r) => [r.region, r.views]));
-
-describe('suppression', () => {
-  it('releases 10 visitors and folds 9 into Other', () => {
-    expect(result(rows('TX', 10), rows('CA', 12), rows('NV', 9), rows('OR', 9))).toEqual({
-      CA: 24,
-      TX: 20,
-      Other: 36
-    });
-  });
-  it('widens a small Other so it cannot be subtracted out', () => {
-    expect(result(rows('CA', 20), rows('TX', 11), rows('NV', 3))).toEqual({ CA: 40, Other: 28 });
-  });
-  it('keeps one Other row when nothing reaches the minimum, and never names Unknown', () => {
-    expect(result(rows('TX', 4), rows('Unknown', 30))).toEqual({ Other: 68 });
-    expect(result(rows('TX', 3))).toEqual({ Other: 6 });
-  });
-  it('counts one visitor in two small subdivisions once toward Other', () => {
-    const same = rows('NV', 6).map((row) => ({ ...row, region: 'OR' }));
-    expect(result(rows('CA', 15), rows('NV', 6), same)).toEqual({ Other: 54 });
-  });
-});
 
 function environment({ enabled = true } = {}) {
   const sqlite = freshDatabase();
@@ -126,29 +98,45 @@ const report = async (env: Env) =>
     enabled: boolean;
     countries: unknown[];
   };
-const rollUp = (env: Env) =>
-  new D1Repositories(env.VIZOALICA_DB, DIGEST).rollUpRegions(tomorrow, '2000-01-01');
 
 describe('regions end to end', () => {
   beforeEach(() => resetDailySaltCache());
 
-  it('shows nothing while the day runs, then suppressed counts, and drops the tokens', async () => {
+  it('shows a place with one visitor at once, and stores no token', async () => {
     const { env, sqlite } = environment();
-    for (let v = 1; v <= 10; v++) await view(env, v);
-    for (let v = 11; v <= 20; v++) await view(env, v, { regionCode: 'ca' });
-    expect((await report(env)).countries).toEqual([]);
-    await rollUp(env);
+    await view(env, 1);
+    await view(env, 2, { regionCode: 'ca' });
+    await view(env, 2, { regionCode: 'ca' });
     expect((await report(env)).countries).toEqual([
       {
         country: 'US',
-        views: 20,
+        views: 3,
         regions: [
-          { region: 'CA', views: 10 },
-          { region: 'TX', views: 10 }
+          { region: 'CA', views: 2 },
+          { region: 'TX', views: 1 }
         ]
       }
     ]);
-    expect(count(sqlite, 'region_progress')).toBe(0);
+    expect(sqlite.prepare("SELECT name FROM pragma_table_info('region_daily')").all()).toHaveLength(
+      6
+    );
+  });
+
+  it('lists ten places per country and puts the rest and unknown in Other', async () => {
+    const { env, sqlite } = environment();
+    for (let i = 1; i <= 12; i++)
+      sqlite.exec(`INSERT INTO region_daily VALUES ('p1','s1','${day}','US','R${i}',${i});`);
+    sqlite.exec(`INSERT INTO region_daily VALUES ('p1','s1','${day}','US','Unknown',100);`);
+    const [us] = (await report(env)).countries as Array<{
+      views: number;
+      regions: Array<{ region: string; views: number }>;
+    }>;
+    expect(us!.views).toBe(178);
+    expect(us!.regions.map((row) => row.region)).toEqual([
+      ...Array.from({ length: 10 }, (_, i) => `R${12 - i}`),
+      'Other'
+    ]);
+    expect(us!.regions.at(-1)!.views).toBe(103);
   });
 
   it('lists countries by page views, then by code', async () => {
@@ -163,42 +151,43 @@ describe('regions end to end', () => {
     const { env, sqlite } = environment();
     await view(env, 1, { id: 'evt-again-1' });
     await view(env, 1, { id: 'evt-again-1' });
-    expect(sqlite.prepare('SELECT views FROM region_progress').all()).toEqual([{ views: 1 }]);
+    expect(sqlite.prepare('SELECT views FROM region_daily').all()).toEqual([{ views: 1 }]);
   });
 
   it('records nothing when off, for bots, denied consent, Tor or an unknown country', async () => {
     const off = environment({ enabled: false });
     await view(off.env, 1);
-    expect(count(off.sqlite, 'region_progress')).toBe(0);
+    expect(count(off.sqlite, 'region_daily')).toBe(0);
     const on = environment();
     await view(on.env, 1, { agent: 'Googlebot/2.1' });
     await view(on.env, 2, { consent: 'analytics-denied' });
     await view(on.env, 3, { country: 'T1' });
     await view(on.env, 4, { country: 'XX' });
-    expect(count(on.sqlite, 'region_progress')).toBe(0);
+    expect(count(on.sqlite, 'region_daily')).toBe(0);
     await view(on.env, 5, { regionCode: '<script>' });
-    expect(on.sqlite.prepare('SELECT region FROM region_progress').all()).toEqual([
+    expect(on.sqlite.prepare('SELECT region FROM region_daily').all()).toEqual([
       { region: 'Unknown' }
     ]);
   });
 
-  it('is switched per website, and switching off drops the open day', async () => {
+  it('is switched per website, and switching off stops counting', async () => {
     const { env, sqlite } = environment({ enabled: false });
     const patch = (regionsEnabled: unknown) =>
       admin(env, '/s1', { method: 'PATCH', body: JSON.stringify({ regionsEnabled }) });
     expect((await patch('yes')).status).toBe(400);
     expect(await (await patch(true)).json()).toMatchObject({ regionsEnabled: true });
     await view(env, 1);
-    expect(count(sqlite, 'region_progress')).toBe(1);
+    expect(count(sqlite, 'region_daily')).toBe(1);
     await patch(false);
-    expect(count(sqlite, 'region_progress')).toBe(0);
+    await view(env, 2);
+    expect(count(sqlite, 'region_daily')).toBe(1);
     expect((await report(env)).enabled).toBe(false);
   });
 
   it('keeps accepting events on a database without the migration, and says so', async () => {
     const { env, sqlite } = environment();
     sqlite.exec(
-      `DROP TABLE region_progress; DROP TABLE region_daily;
+      `DROP TABLE region_daily;
        ALTER TABLE sources DROP COLUMN regions_enabled;`
     );
     await view(env, 1);
@@ -225,15 +214,14 @@ describe('regions end to end', () => {
     expect(await create.json()).toMatchObject({ regionsEnabled: true });
   });
 
-  it('expires stale tokens and old counts, and rejects a bad range or unknown website', async () => {
+  it('expires old counts, and rejects a bad range or unknown website', async () => {
     const { env, sqlite } = environment();
-    sqlite.exec(
-      `INSERT INTO region_progress VALUES ('p1','s1','2000-01-01','t','US','TX',1);
-       INSERT INTO region_daily VALUES ('p1','s1','1999-01-01','US','TX',10);`
-    );
-    await new D1Repositories(env.VIZOALICA_DB, DIGEST).rollUpRegions(day, '2000-01-01');
-    expect(count(sqlite, 'region_progress')).toBe(0);
-    expect(count(sqlite, 'region_daily')).toBe(1);
+    sqlite.exec(`INSERT INTO region_daily VALUES ('p1','s1','1999-01-01','US','TX',10);`);
+    const repositories = new D1Repositories(env.VIZOALICA_DB, DIGEST);
+    await repositories.expireRegions('2000-01-01');
+    expect(count(sqlite, 'region_daily')).toBe(0);
+    sqlite.exec('DROP TABLE region_daily');
+    await repositories.expireRegions('2000-01-01');
     expect((await admin(env, '/s1/regions/report?start=no&end=no')).status).toBe(400);
     expect(
       (await admin(env, `/nope/regions/report?start=${day}T00:00:00.000Z&end=${now()}`)).status

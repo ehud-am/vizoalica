@@ -49,9 +49,8 @@ import {
   deleteExpiredRegionData,
   readRegionsReport,
   regionStatements,
-  rollUpRegionDays,
   type RegionHit
-} from './region-rollups.js';
+} from './region-counts.js';
 import { isMissingSchema } from './missing-schema.js';
 import {
   ACTION_EVENT_TYPE,
@@ -236,7 +235,6 @@ const PURGE_SOURCE_TABLES = [
   'site_specs',
   'funnel_progress',
   'funnel_daily',
-  'region_progress',
   'region_daily',
   'quota_windows',
   'ingestion_decisions',
@@ -467,14 +465,9 @@ export class D1Repositories
     });
   }
 
-  /** Finished days become suppressed counts; stale tokens and old counts expire. */
-  async rollUpRegions(todayUtc: string, expireBeforeDay: string): Promise<void> {
+  async expireRegions(expireBeforeDay: string): Promise<void> {
     try {
-      try {
-        await rollUpRegionDays(this.db, todayUtc, (statements) => this.runBatch(statements));
-      } finally {
-        await deleteExpiredRegionData(this.db, todayUtc, expireBeforeDay);
-      }
+      await deleteExpiredRegionData(this.db, expireBeforeDay);
     } catch (error) {
       if (!isMissingSchema(error)) throw error;
     }
@@ -615,7 +608,6 @@ export class D1Repositories
             eventType === 'com.vizoalica.page_view.v1' &&
             stored.consentState !== 'analytics-denied' &&
             safeContext.traffic !== 'bot' &&
-            safeContext.dailyVisitorId &&
             /^[A-Z]{2}$/.test(safeContext.country)
           ) {
             let on = regionsOn.get(stored.sourceId);
@@ -628,9 +620,6 @@ export class D1Repositories
                 projectId: stored.projectId,
                 sourceId: stored.sourceId,
                 day,
-                token: (
-                  await digest('region-v1', stored.sourceId, safeContext.dailyVisitorId)
-                ).slice(0, 16),
                 country: safeContext.country,
                 region: safeContext.region ?? 'Unknown',
                 eventDigest
@@ -1025,8 +1014,6 @@ export class D1Repositories
       )
       .run();
     // Turning it off also drops the tokens not yet turned into counts.
-    if ((result.meta?.changes ?? 0) && changes.regionsEnabled === false)
-      await this.db.prepare('DELETE FROM region_progress WHERE source_id = ?').bind(sourceId).run();
     return (result.meta?.changes ?? 0) ? this.getSource(projectId, sourceId) : undefined;
   }
   async getAnalyticsSummary(

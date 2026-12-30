@@ -26,7 +26,7 @@ const data = toLocationData({
 });
 const report = {
   enabled: true,
-  minimumVisitors: 10,
+  topPlaces: 10,
   countries: [{ country: 'US', views: 40, regions: [{ region: 'CA', views: 40 }] }]
 };
 const places = new Map([

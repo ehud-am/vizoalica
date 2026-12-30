@@ -574,7 +574,7 @@ describe('the vizoalica MCP server', () => {
       });
     const full = await ask();
     expect(full.text).toContain('state and province counts for 1 countries');
-    expect(full.data!.note).toContain('10 visitors');
+    expect(full.data!.note).toContain('10 leading places');
     expect((await ask(defaultBackends(), '')).text).toContain('belong to one website');
     for (const [state, words] of [
       ['off', 'switched off'],

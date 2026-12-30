@@ -119,14 +119,10 @@ export default {
     } catch (error) {
       console.error('funnel roll-up failed', error instanceof Error ? error.name : 'error');
     }
-    // Finished days' region tokens become counts above the visitor minimum, then are deleted.
     try {
-      await repositories.rollUpRegions(
-        new Date().toISOString().slice(0, 10),
-        before.toISOString().slice(0, 10)
-      );
+      await repositories.expireRegions(before.toISOString().slice(0, 10));
     } catch (error) {
-      console.error('region roll-up failed', error instanceof Error ? error.name : 'error');
+      console.error('region expiry failed', error instanceof Error ? error.name : 'error');
     }
     // Deletion is terminal, so whatever operators deleted is physically removed on the next run.
     // A run that hits its operation budget resumes on the next one.

@@ -30,7 +30,7 @@ export function RegionTable({
       return (
         <p>
           {report.enabled
-            ? 'No state or province counts in this range yet. A day appears after it ends (UTC).'
+            ? 'No state or province counts in this range yet.'
             : 'Turned off for this website. Switch it on under Edit website.'}
         </p>
       );
@@ -86,8 +86,8 @@ export function RegionTable({
       <h2 id="region-table-title">States and provinces</h2>
       {report && report.countries.length > 0 && (
         <p className="secondary-text">
-          A place is listed for a day only with at least {report.minimumVisitors} visitors that day;
-          the rest are in Other.
+          The {report.topPlaces} leading places in each country are listed. The rest, and unknown
+          locations, are in Other.
         </p>
       )}
       {body()}

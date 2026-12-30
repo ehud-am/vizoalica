@@ -1037,7 +1037,7 @@ export function createMcpServer(deps: ServerDeps): McpServer {
     {
       title: 'States and provinces',
       description:
-        'Page views by state or province (ISO 3166-2 codes) within each country, for one website, when the owner has switched the counts on. A state is listed for a day only with at least 10 visitors that day; the rest are in "Other". The current day is not included. Name the website, or leave it out when the project has just one.',
+        'Page views by state or province (ISO 3166-2 codes) within each country, for one website, when the owner has switched the counts on. The 10 places with the most page views in each country are listed; the rest and unknown locations are in "Other". Counts cover whole UTC days. Name the website, or leave it out when the project has just one.',
       inputSchema: {
         environment: environmentArg,
         project: projectArg,
@@ -1078,14 +1078,14 @@ export function createMcpServer(deps: ServerDeps): McpServer {
         const summary = report.countries.length
           ? `${scope}, ${range.startUtc} to ${range.endUtc} (UTC): state and province counts for ${report.countries.length} countries.`
           : report.enabled
-            ? `${scope}: no state or province counts in this range yet. A day appears after it ends (UTC).`
+            ? `${scope}: no state or province counts in this range yet.`
             : `${scope}: state and province counts are switched off. The owner can switch them on in the console, under Edit website.`;
         return result(ref, envs.names(), summary, {
           scope: { project: found.project.name, website: site.name },
           range,
           enabled: report.enabled,
           countries: report.countries,
-          note: `Page views, in whole UTC days. A place needs ${report.minimumVisitors} visitors in a day to be listed; "Other" holds the rest and unknown locations, so a missing state may still have had visitors.`
+          note: `Page views, in whole UTC days. Each country lists its ${report.topPlaces} leading places; "Other" holds the rest and unknown locations, so a place that is not listed may still have had visitors. A very small count can point to one person, so do not try to identify anyone.`
         });
       })
   );

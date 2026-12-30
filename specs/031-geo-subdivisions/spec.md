@@ -21,7 +21,7 @@ An analyst opens Geography, selects a country, and sees its page views by state 
 **Acceptance Scenarios**:
 
 1. **Given** regions are on and a closed day with 25 visitors from Texas, **When** the analyst selects United States, **Then** Texas is listed by name with page views and share.
-2. **Given** a subdivision with fewer than 10 visitors that day, **When** the table is shown, **Then** its views appear only within "Other".
+2. **Given** more than 10 subdivisions with views in a country, **When** the table is shown, **Then** the 10 leading ones are listed and the rest appear within "Other".
 3. **Given** no closed day yet, **When** the country is selected, **Then** the page says data appears after the UTC day ends.
 
 ---
@@ -68,7 +68,7 @@ An analyst asks the assistant for visitors by state or province and gets the sam
 
 - **FR-001**: The system MUST record at most country plus first-level subdivision. No city, coordinates, postal code or stored address.
 - **FR-002**: Collection MUST be off by default and set per website by an operator.
-- **FR-003**: A subdivision MUST be released only if at least 10 distinct visitors came from it on that UTC day.
+- **FR-003**: Each country MUST list its 10 subdivisions with the most page views over the range, whatever their visitor count, and put the rest in "Other".
 - **FR-004**: Suppression MUST happen before long-term storage; suppressed values MUST NOT be stored per subdivision.
 - **FR-005**: "Other" MUST NOT allow one suppressed subdivision to be derived by subtraction.
 - **FR-006**: Temporary per-visitor data MUST be unlinkable across days, never returned by any interface, and deleted after the day is processed, at most 2 days.
@@ -92,7 +92,7 @@ An analyst asks the assistant for visitors by state or province and gets the sam
 ### Measurable Outcomes
 
 - **SC-001**: An analyst reaches a country's breakdown in 2 actions or fewer from Geography.
-- **SC-002**: No released subdivision row represents fewer than 10 visitors on any day.
+- **SC-002**: No visitor token or identifier is stored with subdivision counts.
 - **SC-003**: A closed day is visible within 27 hours of its end. [guess]
 - **SC-004**: Websites with the setting off store no new data.
 - **SC-005**: Country and continent reports are identical before and after upgrade for the same traffic.
@@ -113,3 +113,9 @@ This replaces any "table first, no per-country map" statement above.
 - The library cannot shade regions (yanivam/react-svg-worldmap#219). "More visitors" is shown by
   rank and count captions, a distinct shape and color for the top three, and bars in the table.
 - Markers appear from zoom level 3. The table is the accessible equivalent.
+
+## Addendum: no visitor minimum (2026-12-29)
+
+The owner replaced the 10-visitor minimum with "top 10 per country". This supersedes every
+statement above about a minimum, suppression, daily tokens, `region_progress`, rollup or
+next-day availability. Counts are written when events arrive.

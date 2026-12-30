@@ -426,8 +426,8 @@ export function WebsiteForm({
             <span>Count visitors by state or province</span>
           </label>
           <small id={`${id}-regions-help`}>
-            Shown from the next day, and only for places with at least 10 visitors in a day. No city
-            or IP address is stored.
+            Lists the 10 leading places in each country, including ones with very few visitors. No
+            city or IP address is stored.
           </small>
         </div>
       )}

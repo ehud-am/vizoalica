@@ -252,7 +252,7 @@ describe('Geography view', () => {
 describe('states and provinces', () => {
   const report = (countriesList: unknown[], enabled = true) => ({
     enabled,
-    minimumVisitors: 10,
+    topPlaces: 10,
     countries: countriesList
   });
   const us = {
@@ -299,7 +299,7 @@ describe('states and provinces', () => {
       ['3', 'ZZ', '15', '3.0%'],
       ['—', 'Other or unknown', '25', '5.0%']
     ]);
-    expect(section.textContent).toContain('at least 10 visitors');
+    expect(section.textContent).toContain('The 10 leading places');
     expect(screen.getByText('Page views by country and state')).toBeTruthy();
   });
 
@@ -311,7 +311,7 @@ describe('states and provinces', () => {
     cleanup();
     api.getRegionsReport.mockResolvedValue(report([]));
     render(<App />);
-    expect(await screen.findByText(/A day appears after it ends/)).toBeTruthy();
+    expect(await screen.findByText(/No state or province counts in this range yet/)).toBeTruthy();
   });
 
   it('offers a retry when the report fails', async () => {

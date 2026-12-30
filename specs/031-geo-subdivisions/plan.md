@@ -1,5 +1,7 @@
 # Implementation Plan: Visitors by state or province
 
+> Superseded in part: see the last addendum in `spec.md`. There is no visitor minimum, token, `region_progress` or rollup.
+
 Spec: [spec.md](spec.md). Target release: 0.22.0 [likely]. Pattern follows the funnel rollup (spec 030).
 
 ## Data: migration `0016_region_reports.sql` (additive, schema 16)

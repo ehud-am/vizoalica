@@ -520,6 +520,7 @@ export interface RegionsReport {
   startUtc: string;
   endUtc: string;
   enabled: boolean;
-  minimumVisitors: number;
+  /** How many leading places each country lists before the rest become 'Other'. */
+  topPlaces: number;
   countries: RegionCountry[];
 }
