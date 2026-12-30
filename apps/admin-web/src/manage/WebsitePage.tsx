@@ -126,7 +126,8 @@ function CountSwitch({
       capability="edit-website"
       className={on ? 'secondary' : 'primary'}
       // Stays focusable while saving: a disabled button would drop keyboard focus.
-      aria-disabled={busy || undefined}
+      // Only while busy: an explicit undefined would undo the unavailable state ActionButton sets.
+      {...(busy ? { 'aria-disabled': true } : {})}
       onClick={() => {
         if (!busy) onChange(!on);
       }}

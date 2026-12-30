@@ -824,6 +824,20 @@ describe('excluding your own visits', () => {
     expect(screen.queryByText(/State counts turned on/)).toBeNull();
   });
 
+  it('marks the switches unavailable to an analyst and sends nothing', async () => {
+    sites.p1 = [{ ...excludedSite(), pixelEnabled: false, regionsEnabled: false }, blog];
+    api.getSetupState.mockResolvedValue(connectedState('analyst'));
+    go('manage/websites/s1');
+    const user = userEvent.setup();
+    render(<App />);
+    for (const name of ['Turn on state counts', 'Turn on the pixel']) {
+      const button = await screen.findByRole('button', { name });
+      await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('true'));
+      await user.click(button);
+    }
+    expect(api.updateWebsite).not.toHaveBeenCalled();
+  });
+
   it('says how to update a backend that cannot count states', async () => {
     sites.p1 = [excludedSite(), blog];
     go('manage/websites/s1');
