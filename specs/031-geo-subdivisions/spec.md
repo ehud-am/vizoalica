@@ -114,3 +114,14 @@ This replaces any "table first, no per-country map" statement above.
 The owner replaced the 10-visitor minimum with "top 10 per country". This supersedes every
 statement above about a minimum, suppression, daily tokens, `region_progress`, rollup or
 next-day availability. Counts are written when events arrive.
+
+## Release decision (2026-12-30)
+
+The release owner approved releasing v0.22.0 with these limits:
+
+- The zoomable map lacks keyboard-focusable countries, a legend and a value read-out. The tables carry
+  the values. Tracked in [react-svg-worldmap#220](https://github.com/yanivam/react-svg-worldmap/issues/220);
+  to be revisited for v0.23.0, including what the console can do without library changes.
+- Some subdivision codes show raw, without a marker.
+- Region codes from a deployed Worker, a real backend update and npm publishing were not validated
+  before release.
