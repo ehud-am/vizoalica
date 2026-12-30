@@ -17,8 +17,17 @@ const coarseRegionsOnly: Plugin = {
   }
 };
 
+/** Finer country borders and water labels, which the console's map never turns on (about 4 MB). */
+const unusedMapAssets: Plugin = {
+  name: 'unused-map-assets',
+  load: (id) =>
+    /react-svg-worldmap\/dist\/map-assets\/(?:countries-detailed|water)\.cjs$/.test(id)
+      ? 'module.exports = {};'
+      : null
+};
+
 export default defineConfig({
-  plugins: [coarseRegionsOnly, react(), tailwindcss()],
+  plugins: [unusedMapAssets, coarseRegionsOnly, react(), tailwindcss()],
   server: {
     host: '127.0.0.1',
     proxy: { '/api': 'http://127.0.0.1:4318' }

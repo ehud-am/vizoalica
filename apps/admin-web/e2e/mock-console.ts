@@ -10,7 +10,10 @@ const website = {
   allowedOrigins: ['https://docs.example.com'],
   status: 'active',
   excludedAddresses: ['203.0.113.7', '198.51.100.0/24'],
-  excludedAddressCount: 2
+  excludedAddressCount: 2,
+  tokenRequired: true,
+  pixelEnabled: false,
+  regionsEnabled: false
 };
 
 // 25 countries plus Tor and unknown traffic, so the complete list, the map, and the special
@@ -460,12 +463,48 @@ export interface MockOptions {
   environments?: MockEnvironments;
   /** Reports the Worker and schema as one release behind; the backend screen only shows it. */
   backendBehind?: boolean;
+  /** Fields to change on the one website, such as a setting that is already on. */
+  website?: Record<string, unknown>;
+  /** Fails every change to a website with this error. */
+  updateError?: string;
+}
+
+/** State counts for two of the countries, as the regions report returns them. */
+function regionsReport(url: URL) {
+  return {
+    startUtc: url.searchParams.get('start') ?? '2026-09-10T00:00:00.000Z',
+    endUtc: url.searchParams.get('end') ?? '2026-09-11T00:00:00.000Z',
+    enabled: true,
+    topPlaces: 10,
+    countries: [
+      {
+        country: 'US',
+        views: 1000,
+        regions: [
+          { region: 'CA', views: 420 },
+          { region: 'TX', views: 240 },
+          { region: 'NY', views: 180 },
+          { region: 'WA', views: 90 },
+          { region: 'Other', views: 70 }
+        ]
+      },
+      {
+        country: 'DE',
+        views: 970,
+        regions: [
+          { region: 'BE', views: 600 },
+          { region: 'BY', views: 370 }
+        ]
+      }
+    ]
+  };
 }
 
 /** Answers every console API call locally; nothing reaches a real backend. */
 export async function mockConsole(page: Page, options: MockOptions = {}) {
   // Websites created during a test are listed afterwards, so create-then-open flows work.
   const created: Array<Record<string, unknown>> = [];
+  let site: Record<string, unknown> = { ...website, ...options.website };
   let setup: MockSetup = options.setup ?? setupState();
   let environments: MockEnvironments = options.environments ?? {
     file: { status: 'ok', path: '/home/test/.config/vizoalica/environments.json' },
@@ -591,11 +630,16 @@ export async function mockConsole(page: Page, options: MockOptions = {}) {
     }
     if (request.method() === 'DELETE')
       return route.fulfill({ json: { status: 'deleted', audit: 'recorded' } });
-    if (request.method() === 'PATCH') return route.fulfill({ json: website });
+    if (request.method() === 'PATCH') {
+      if (options.updateError)
+        return route.fulfill({ status: 503, json: { error: options.updateError } });
+      site = { ...site, ...(request.postDataJSON() as Record<string, unknown>) };
+      return route.fulfill({ json: site });
+    }
     if (path === '/api/projects') body = options.projects ?? [project, secondProject];
     else if (path === '/api/preferences/theme') body = { theme: null };
     else if (path.endsWith('/websites'))
-      body = [website, ...created.filter((item) => item.projectId === path.split('/')[3])];
+      body = [site, ...created.filter((item) => item.projectId === path.split('/')[3])];
     else if (path.endsWith('/excluded-hits'))
       body = {
         total: 12,
@@ -698,6 +742,7 @@ export async function mockConsole(page: Page, options: MockOptions = {}) {
     else if (path.endsWith('/analytics/campaigns')) body = campaignsReport(url);
     else if (path.endsWith('/analytics/rage-clicks')) body = rageClicksReport(url);
     else if (path.endsWith('/funnels/report')) body = funnelsReport(url);
+    else if (path.endsWith('/regions/report')) body = regionsReport(url);
     else if (path.endsWith('/goals/report')) body = goalsReport(url);
     else if (path.endsWith('/goals')) body = [];
     else if (path.endsWith('/analytics'))

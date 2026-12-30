@@ -132,3 +132,14 @@ The release owner approved releasing v0.22.0 with these limits:
   users who can edit the website. The note that there is no minimum count MUST be visible there.
 - The no-script pixel MUST switch the same way, with its forged-view warning visible while off.
 - A backend without the setting MUST get update instructions, not a switch.
+
+## Addendum: one map, and a clearer website page (2026-12-30)
+
+This supersedes the map rules above.
+
+- Geography MUST use the same `react-svg-worldmap` map with and without state counts.
+- The map MUST NOT print country names or marker captions. Values show on hover and focus.
+- Every country with traffic MUST be reachable and named by keyboard, with a value read-out, and lead to
+  its row in the tables. The map MUST have a legend for shading and marker ranks. This closes the
+  accessibility limit accepted for v0.22.0 on the console's side.
+- The website page MUST report the result of a switch beside that switch.

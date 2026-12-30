@@ -170,7 +170,7 @@ test('sends the cleaned campaign on the landing page view only, from the built b
   const posts: Sent = [];
   await openWithBundle(
     page,
-    '/?utm_source=Newsletter&utm_medium=email&utm_campaign=Spring-Sale&utm_term=shoes&token=abc',
+    '/?utm_source=Newsletter&utm_medium=email&utm_campaign=Spring-Sale&utm_term=shoes&token=query-secret',
     posts
   );
   await page.getByRole('link', { name: 'Pricing' }).click();
@@ -187,7 +187,7 @@ test('sends the cleaned campaign on the landing page view only, from the built b
   });
   expect(views.slice(1).filter((e) => e.data.campaign)).toEqual([]);
   const wire = JSON.stringify(posts);
-  for (const unread of ['shoes', 'utm_term', 'abc', 'token='])
+  for (const unread of ['shoes', 'utm_term', 'query-secret', 'token='])
     expect(wire, unread).not.toContain(unread);
 });
 

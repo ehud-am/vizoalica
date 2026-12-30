@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTRIES } from '../src/geo/countries.js';
-import {
-  CONTINENTS,
-  codeForNumeric,
-  continentOf,
-  describeLocation,
-  locationName
-} from '../src/geo/geo-labels.js';
-import { WORLD_SHAPES } from '../src/geo/world-paths.js';
+import { CONTINENTS, continentOf, describeLocation, locationName } from '../src/geo/geo-labels.js';
 
 describe('location names', () => {
   it('shows full country names for stored codes, ignoring case and spacing', () => {
@@ -51,12 +44,5 @@ describe('location names', () => {
     expect(continentOf('JP')).toBe('Asia');
     expect(continentOf('AU')).toBe('Oceania');
     expect(continentOf('T1')).toBeUndefined();
-  });
-
-  it('joins map shapes to countries by numeric code', () => {
-    expect(codeForNumeric('276')).toBe('DE');
-    expect(codeForNumeric('000')).toBeUndefined();
-    const joined = WORLD_SHAPES.filter((shape) => codeForNumeric(shape.numeric));
-    expect(joined.length).toBeGreaterThan(160);
   });
 });

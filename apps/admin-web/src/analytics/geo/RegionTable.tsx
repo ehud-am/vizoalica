@@ -1,7 +1,7 @@
 import { formatNumber, formatShare } from '../../format.js';
 import { describeLocation } from '../../geo/geo-labels.js';
 import type { RegionsReportState } from '../useRegionsReport.js';
-import { OTHER_REGION, rankedRegions, regionId, type Places } from './regions.js';
+import { OTHER_REGION, rankedRegions, regionId, type Places, statesTableId } from './regions.js';
 
 /** The UTC date of an instant, or of the instant just before an exclusive end. */
 const utcDay = (instant: string, exclusive = 0) =>
@@ -44,7 +44,12 @@ export function RegionTable({
       const rows = [...ranked, ...entry.regions.filter((row) => row.region === OTHER_REGION)];
       const top = Math.max(...rows.map((row) => row.views));
       return (
-        <div className="data-scroll" key={entry.country}>
+        <div
+          className="data-scroll"
+          key={entry.country}
+          id={statesTableId(entry.country)}
+          tabIndex={-1}
+        >
           <table>
             <caption>{name}</caption>
             <thead>

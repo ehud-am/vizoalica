@@ -79,12 +79,41 @@ test('Geography shows every country by full name, a map, and continent totals', 
   await expect(table.getByRole('rowheader', { name: 'Tor network' })).toBeVisible();
   await expect(table.getByRole('rowheader', { name: 'Unknown location' })).toBeVisible();
   await expect(table).not.toContainText(/\bT1\b/);
-  const map = page.getByRole('group', { name: 'World map of page views by country' });
-  await expect(map.getByRole('img')).toHaveCount(COUNTRY_CODES.length);
+  const map = page.getByRole('figure', { name: 'Page views by country' });
+  await expect(map.getByRole('link')).toHaveCount(COUNTRY_CODES.length);
+  // No names are printed on the map.
+  await expect(map.locator('svg text').filter({ visible: true })).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Continents table' })).toContainText('Europe');
-  // Keyboard reachable: focusing a shaded country reads out its value.
-  await map.getByRole('img', { name: /^United States/ }).focus();
+  // Keyboard reachable: focusing a shaded country reads out its value; Enter leads to its row.
+  await map.getByRole('link', { name: /^United States/ }).focus();
   await expect(page.locator('.map-readout')).toContainText('United States:');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#country-US')).toBeFocused();
+});
+
+test('Geography shows state markers once zoomed in, on the same map', async ({ page }) => {
+  await page.getByRole('link', { name: 'Geography', exact: true }).click();
+  await page.getByLabel('Website', { exact: true }).selectOption('site-1');
+  const map = page.getByRole('figure', { name: 'Page views by country and state' });
+  await expect(map).toBeVisible();
+  await expect(page.getByRole('region', { name: 'States and provinces' })).toContainText(
+    'California'
+  );
+  await expect(map.locator('[data-map-pin]')).toHaveCount(0);
+  await map.getByRole('button', { name: 'Zoom in' }).click();
+  await map.getByRole('button', { name: 'Zoom in' }).click();
+  await expect(map.locator('[data-map-pin]')).toHaveCount(6);
+  await expect(map.locator('svg text').filter({ visible: true })).toHaveCount(0);
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(
+      results.violations.filter((item) => ['critical', 'serious'].includes(item.impact ?? '')),
+      scheme
+    ).toEqual([]);
+  }
+  await page.reload();
+  await expect(page.getByLabel('Website', { exact: true })).toHaveValue('site-1');
 });
 
 test('Geography fits at phone width and passes axe in both themes', async ({ page }) => {

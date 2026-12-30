@@ -72,8 +72,8 @@ totals by continent. Traffic through the Tor network or with no determinable loc
 as such.
 
 To see states and provinces, open the website under **Manage** and select **Turn on state counts**
-(the edit form has the same setting). Zoom the map to see a marker per place, labelled with its
-rank in the country and its page views; the table below lists the same values with bars. Each country lists its
+(the edit form has the same setting). Zoom the map to see a marker per place; hover or focus one for its
+name, page views and rank. The table below lists the same values with bars. Each country lists its
 10 leading places, however few visitors they have. See [privacy](privacy.md#location) and the
 [audience attributes review](../privacy/audience-attributes-review.md).
 

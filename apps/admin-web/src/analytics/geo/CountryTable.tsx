@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { formatNumber, formatShare } from '../../format.js';
 import type { LocationData } from './locations.js';
+import { countryRowId } from './regions.js';
 
 type SortKey = 'name' | 'count';
 
@@ -52,7 +53,7 @@ export function CountryTable({ data }: { data: LocationData }) {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.key}>
+              <tr key={row.key} {...(row.code ? { id: countryRowId(row.code), tabIndex: -1 } : {})}>
                 <th scope="row">
                   {row.name}
                   {/* The space sits outside the span so the accessible name reads "Germany DE". */}

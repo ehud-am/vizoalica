@@ -4,6 +4,22 @@ All notable changes to Vizoalica are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- Geography uses one map, `react-svg-worldmap`, with and without state counts. No names are printed on it:
+  hover, focus or select a country, or a state marker, for its value. The old map is removed.
+- The website page is reorganized: status and details, then what is counted, goals and access keys.
+
+### Fixed
+
+- On the map, countries with traffic are reachable by keyboard, with a value read-out and a legend.
+- A switch on the website page reports success or failure beside itself, and says when the backend needs
+  an update.
+- Switching project while a website change is saving no longer empties the website list.
+- The chosen website is no longer forgotten when the console starts twice in quick succession.
+- State and province names for current codes in Czechia, Norway, Morocco, Kazakhstan, the Philippines,
+  Sri Lanka, Singapore, Bahrain and Croatia.
+
 ## [0.22.1] - 2026-12-30
 
 ### Added

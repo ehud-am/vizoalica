@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
+  ApiError,
   deleteWebsite,
   getAnalyticsOverview,
   getExcludedHits,
@@ -30,6 +31,70 @@ import { WebsiteGate } from './WebsiteGate.js';
 
 type Pending = 'disable' | 'delete';
 
+/** Where on the page a result belongs: beside the control that caused it. */
+type Place = 'status' | 'regionsEnabled' | 'pixelEnabled' | 'delete';
+interface Feedback {
+  place: Place;
+  tone: 'success' | 'error';
+  text: string;
+}
+
+function failureText(caught: unknown): string {
+  if (caught instanceof ApiError && caught.code === 'database_update_needed')
+    return 'Not changed. The backend database needs its latest update: run vizoalica deploy <name> --update, then try again.';
+  if (caught instanceof ApiError && caught.status === 403)
+    return 'Not changed. Your access does not allow this.';
+  return 'The change could not be confirmed. Check the state shown here, then try again.';
+}
+
+/** The live region exists before any message does, so assistive technology announces it. */
+function Result({ feedback, place }: { feedback: Feedback | undefined; place: Place }) {
+  const shown = feedback?.place === place ? feedback : undefined;
+  return (
+    <div className="setting-result" role="status" aria-live="polite">
+      {shown && <p className={`notice ${shown.tone}`}>{shown.text}</p>}
+    </div>
+  );
+}
+
+/** One collection setting: what it does on the left, its control on the right. */
+function Setting({
+  id,
+  title,
+  on,
+  action,
+  children
+}: {
+  id: string;
+  title: string;
+  /** Omitted for a setting that is not simply on or off. */
+  on?: boolean | undefined;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="setting" aria-labelledby={id}>
+      <div className="setting-head">
+        <h3 id={id}>{title}</h3>
+        {on !== undefined && (
+          <span className={`status ${on ? 'active' : 'off'}`}>{on ? 'On' : 'Off'}</span>
+        )}
+      </div>
+      {action && <div className="setting-action">{action}</div>}
+      <div className="setting-body">{children}</div>
+    </section>
+  );
+}
+
+function UpdateBackend({ since, cannot, docs }: { since: string; cannot: string; docs: string }) {
+  return (
+    <p>
+      This backend is older than {since}, so it cannot {cannot} yet. Update it with{' '}
+      <code>vizoalica deploy &lt;name&gt; --update</code>. <a href={docs}>How it works</a>
+    </p>
+  );
+}
+
 /** How many addresses are excluded and how many events that dropped, with the way to change it. */
 function ExcludedVisits({
   website,
@@ -38,22 +103,37 @@ function ExcludedVisits({
   website: Website;
   hits: ExcludedHits | 'unavailable' | undefined;
 }) {
+  const id = 'website-excluded-heading';
+  const title = 'Your own visits';
   const count = website.excludedAddressCount ?? website.excludedAddresses?.length ?? 0;
   const docs = 'https://vizoalica.dev/operations/internal-traffic';
   // A backend older than 0.11 sends neither the list nor its count, and cannot apply a list.
   if (website.excludedAddressCount === undefined && website.excludedAddresses === undefined)
     return (
-      <p className="hint">
-        This backend is older than 0.11, so it cannot leave addresses out yet. Update it with{' '}
-        <code>vizoalica deploy &lt;name&gt; --update</code>. A browser can already opt out by
-        opening your site once with <code>?vizoalica_ignore=1</code> (the site must run SDK 0.11 or
-        later). <a href={docs}>How it works</a>
-      </p>
+      <Setting id={id} title={title}>
+        <UpdateBackend since="0.11" cannot="leave addresses out" docs={docs} />
+        <p>
+          A browser can already opt out by opening your site once with{' '}
+          <code>?vizoalica_ignore=1</code> (the site must run SDK 0.11 or later).
+        </p>
+      </Setting>
     );
   return (
-    <>
+    <Setting
+      id={id}
+      title={title}
+      action={
+        <ActionLink
+          capability="edit-website"
+          className="secondary button-link"
+          href={hrefFor('manage/websites/:id/edit', website.id)}
+        >
+          {count === 0 ? 'Exclude addresses' : 'Change excluded addresses'}
+        </ActionLink>
+      }
+    >
       {count === 0 ? (
-        <p className="hint">
+        <p>
           No addresses are excluded, so visits from you and your team are counted. Add the addresses
           you visit from, or open your site once with <code>?vizoalica_ignore=1</code> in each
           browser to leave that browser out. <a href={docs}>How it works</a>
@@ -62,50 +142,33 @@ function ExcludedVisits({
         <>
           <p>
             <strong>{count.toLocaleString()}</strong>{' '}
-            {count === 1 ? 'address or range' : 'addresses or ranges'} excluded.
-          </p>
-          {hits === undefined && (
-            <p className="metric-empty" aria-busy="true">
-              Checking…
-            </p>
-          )}
-          {hits === 'unavailable' && (
-            <p className="hint">
-              Dropped events cannot be counted yet. Update the backend to see them.
-            </p>
-          )}
-          {hits && hits !== 'unavailable' && (
-            <>
-              <p role="status">
+            {count === 1 ? 'address or range' : 'addresses or ranges'} excluded.{' '}
+            {hits === undefined && <span aria-busy="true">Checking…</span>}
+            {hits === 'unavailable' &&
+              'Dropped events cannot be counted yet. Update the backend to see them.'}
+            {hits && hits !== 'unavailable' && (
+              <>
                 <strong>{hits.total.toLocaleString()}</strong>{' '}
                 {hits.total === 1 ? 'event' : 'events'} dropped in the last {hits.windowDays} days.
-              </p>
-              {hits.days.length > 0 && (
-                <ul className="origin-list" aria-label="Events dropped per day">
-                  {hits.days.slice(0, 7).map((entry) => (
-                    <li key={entry.day}>
-                      <code>{entry.day}</code>: {entry.count.toLocaleString()}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
+              </>
+            )}
+          </p>
+          {hits && hits !== 'unavailable' && hits.days.length > 0 && (
+            <ul className="day-list" aria-label="Events dropped per day">
+              {hits.days.slice(0, 7).map((entry) => (
+                <li key={entry.day}>
+                  {entry.day}: <strong>{entry.count.toLocaleString()}</strong>
+                </li>
+              ))}
+            </ul>
           )}
-          <p className="hint">
-            Only excluded addresses are counted. Browsers that opted out with{' '}
-            <code>?vizoalica_ignore=1</code> send nothing, so they cannot be counted.{' '}
-            <a href={docs}>How it works</a>
+          <p>
+            Browsers that opted out with <code>?vizoalica_ignore=1</code> send nothing, so they
+            cannot be counted. <a href={docs}>How it works</a>
           </p>
         </>
       )}
-      <ActionLink
-        capability="edit-website"
-        className="secondary button-link"
-        href={hrefFor('manage/websites/:id/edit', website.id)}
-      >
-        {count === 0 ? 'Exclude addresses' : 'Change excluded addresses'}
-      </ActionLink>
-    </>
+    </Setting>
   );
 }
 
@@ -124,7 +187,7 @@ function CountSwitch({
   return (
     <ActionButton
       capability="edit-website"
-      className={on ? 'secondary' : 'primary'}
+      className="secondary"
       // Stays focusable while saving: a disabled button would drop keyboard focus.
       // Only while busy: an explicit undefined would undo the unavailable state ActionButton sets.
       {...(busy ? { 'aria-disabled': true } : {})}
@@ -138,111 +201,115 @@ function CountSwitch({
 }
 
 /** Whether page views are counted by state or province, with the switch. */
-function RegionsPanel({
+function RegionsSetting({
   website,
   busy,
+  feedback,
   onChange,
   onView
 }: {
   website: Website;
   busy: boolean;
+  feedback: Feedback | undefined;
   onChange: (next: boolean) => void;
   onView: () => void;
 }) {
+  const id = 'website-regions-heading';
+  const title = 'States and provinces';
   const docs = 'https://vizoalica.dev/operations/privacy';
-  if (website.regionsEnabled === undefined)
+  const on = website.regionsEnabled;
+  if (on === undefined)
     return (
-      <p className="hint">
-        This backend is older than 0.22, so it cannot count states or provinces yet. Update it with{' '}
-        <code>vizoalica deploy &lt;name&gt; --update</code>. <a href={docs}>How it works</a>
-      </p>
+      <Setting id={id} title={title}>
+        <UpdateBackend since="0.22" cannot="count states or provinces" docs={docs} />
+      </Setting>
     );
   return (
-    <>
+    <Setting
+      id={id}
+      title={title}
+      on={on}
+      action={<CountSwitch on={on} what="state counts" busy={busy} onChange={onChange} />}
+    >
       <p>
-        {website.regionsEnabled
-          ? 'On. New page views are counted by state or province.'
-          : 'Off. Only country and continent are counted.'}
-      </p>
-      <p className="hint">
-        There is no minimum count: on a low-traffic website a listed place can stand for one person.
-        No city or IP address is stored. <a href={docs}>How it works</a>
-      </p>
-      {website.regionsEnabled && (
-        <p>
+        {on
+          ? 'New page views are counted by state or province.'
+          : 'Only country and continent are counted.'}{' '}
+        {on && (
           <a href={hrefFor('analytics/geography')} onClick={onView}>
             See states and provinces
           </a>
-        </p>
-      )}
-      <CountSwitch
-        on={website.regionsEnabled}
-        what="state counts"
-        busy={busy}
-        onChange={onChange}
-      />
-    </>
+        )}
+      </p>
+      <p>
+        There is no minimum count: on a low-traffic website a listed place can stand for one person.
+        No city or IP address is stored. <a href={docs}>How it works</a>
+      </p>
+      <Result feedback={feedback} place="regionsEnabled" />
+    </Setting>
   );
 }
 
 /** The README snippet when the pixel is on; otherwise what it is, with the switch. */
-function PixelPanel({
+function PixelSetting({
   website,
   endpoint,
   paths,
   busy,
+  feedback,
   onChange
 }: {
   website: Website;
   busy: boolean;
+  feedback: Feedback | undefined;
   onChange: (next: boolean) => void;
   endpoint?: string;
   paths?: { count: number; max: number; capReached: boolean } | undefined;
 }) {
+  const id = 'website-pixel-heading';
+  const title = 'No-script pixel';
   const docs = 'https://vizoalica.dev/operations/pixel';
-  if (website.pixelEnabled === undefined)
+  const on = website.pixelEnabled;
+  if (on === undefined)
     return (
-      <p className="hint">
-        This backend is older than 0.13, so it cannot count pixel views yet. Update it with{' '}
-        <code>vizoalica deploy &lt;name&gt; --update</code>. <a href={docs}>How it works</a>
-      </p>
+      <Setting id={id} title={title}>
+        <UpdateBackend since="0.13" cannot="count pixel views" docs={docs} />
+      </Setting>
     );
   const url = endpoint
     ? `${new URL('/v1/pixel.gif', endpoint).href}?website=${encodeURIComponent(website.publicSourceKey)}&path=/readme`
     : undefined;
   return (
-    <>
-      {website.pixelEnabled && !url ? (
-        <p>On. The image line appears once the backend address is known.</p>
-      ) : website.pixelEnabled ? (
+    <Setting
+      id={id}
+      title={title}
+      on={on}
+      action={<CountSwitch on={on} what="the pixel" busy={busy} onChange={onChange} />}
+    >
+      {!on ? (
+        <p>
+          Counts views of a README or any page that cannot run scripts. An image request carries no
+          origin, so anyone who knows the website key could add fake views.{' '}
+          <a href={docs}>How it works</a>
+        </p>
+      ) : !url ? (
+        <p>The image line appears once the backend address is known.</p>
+      ) : (
         <>
           <p>
-            On. Add this to a README. Change <code>path</code> for each page, so views are told
-            apart.
+            Add this to a README. Change <code>path</code> for each page, so views are told apart.{' '}
+            {paths && !paths.capReached && `${paths.count} of ${paths.max} paths used.`}
           </p>
           <CodeBlock label="README image" code={`![](${url})`} what="README image" />
-          {paths && (
-            <p className={paths.capReached ? 'notice' : 'hint'} role="status">
-              {paths.capReached
-                ? `Path limit reached: ${paths.count} of ${paths.max} paths are counted. Views of new paths are ignored; known paths keep counting.`
-                : `${paths.count} of ${paths.max} paths used.`}
+          {paths?.capReached && (
+            <p className="notice" role="status">
+              {`Path limit reached: ${paths.count} of ${paths.max} paths are counted. Views of new paths are ignored; known paths keep counting.`}
             </p>
           )}
         </>
-      ) : (
-        <p className="hint">
-          Off. Switch it on to count views of a README or any page that cannot run scripts.{' '}
-          <a href={docs}>How it works</a>
-        </p>
       )}
-      {!website.pixelEnabled && (
-        <p className="hint">
-          An image request carries no origin, so anyone who knows the website key could add fake
-          views.
-        </p>
-      )}
-      <CountSwitch on={website.pixelEnabled} what="the pixel" busy={busy} onChange={onChange} />
-    </>
+      <Result feedback={feedback} place="pixelEnabled" />
+    </Setting>
   );
 }
 
@@ -259,12 +326,9 @@ function WebsiteHub({ website, params }: { website: Website; params?: RouteParam
   const [excludedHits, setExcludedHits] = useState<ExcludedHits | 'unavailable'>();
   const [pending, setPending] = useState<Pending>();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [feedback, setFeedback] = useState<Feedback>();
   const { projectId, project } = scope;
   const workerUrl = setup.state?.connection.workerUrl;
-
-  // An error belongs to the website it happened on.
-  useEffect(() => setError(''), [website.id]);
 
   useEffect(() => {
     setStatus(undefined);
@@ -301,15 +365,15 @@ function WebsiteHub({ website, params }: { website: Website; params?: RouteParam
     };
   }, [projectId, website.id, website.status, website.tokenRequired]);
 
-  async function run(action: () => Promise<void>) {
+  async function run(place: Place, action: () => Promise<void>) {
     setBusy(true);
-    setError('');
+    // An earlier result must not sit beside a new one.
+    setFeedback(undefined);
+    flash.dismiss();
     try {
       await action();
-    } catch {
-      setError(
-        'The operation was interrupted. Check the current status, then retry safely if needed.'
-      );
+    } catch (caught) {
+      setFeedback({ place, tone: 'error', text: failureText(caught) });
     } finally {
       setBusy(false);
       setPending(undefined);
@@ -317,26 +381,29 @@ function WebsiteHub({ website, params }: { website: Website; params?: RouteParam
   }
 
   const setAvailability = (next: 'active' | 'disabled') =>
-    run(async () => {
+    run('status', async () => {
       await updateWebsite(projectId, website.id, { status: next });
+      scope.applyWebsiteChange(website.id, { status: next });
       flash.show(`Website ${website.name} ${next === 'active' ? 'enabled' : 'disabled'}.`);
-      await scope.refreshWebsites();
       void setup.refresh();
     });
 
   const setCount = (field: 'regionsEnabled' | 'pixelEnabled', on: boolean, what: string) =>
-    run(async () => {
-      // An earlier confirmation must not sit beside a new failure.
-      flash.dismiss();
+    run(field, async () => {
       await updateWebsite(projectId, website.id, { [field]: on });
-      flash.show(`${what} turned ${on ? 'on' : 'off'} for ${website.name}.`);
-      await scope.refreshWebsites();
+      scope.applyWebsiteChange(website.id, { [field]: on });
+      setFeedback({
+        place: field,
+        tone: 'success',
+        text: `${what} turned ${on ? 'on' : 'off'}.`
+      });
     });
 
   const remove = () =>
-    run(async () => {
+    run('delete', async () => {
       await deleteWebsite(projectId, website.id);
-      await scope.refreshWebsites();
+      // The website is gone even if the list cannot be loaded again right now.
+      await scope.refreshWebsites().catch(() => undefined);
       void setup.refresh();
       flash.carry(
         `Website ${website.name} deleted. Its data will be permanently removed within a day.`
@@ -380,11 +447,6 @@ function WebsiteHub({ website, params }: { website: Website; params?: RouteParam
         }
       />
       <FlashMessage />
-      {error && (
-        <p className="notice error" role="alert">
-          {error}
-        </p>
-      )}
       {website.status === 'disabled' && (
         <div className="notice" role="status">
           <p>
@@ -403,23 +465,6 @@ function WebsiteHub({ website, params }: { website: Website; params?: RouteParam
       )}
 
       <div className="website-sections">
-        <section className="detail-card" aria-labelledby="website-details-heading">
-          <h2 id="website-details-heading">Details</h2>
-          <h3 className="sub-heading">Allowed origins</h3>
-          <ul className="origin-list">
-            {website.allowedOrigins.map((origin) => (
-              <li key={origin}>
-                <code>{origin}</code>
-              </li>
-            ))}
-          </ul>
-          <h3 className="sub-heading">Identifiers</h3>
-          <IdentifierList
-            items={identifiersFor(projectId, website, setup.state?.connection.workerUrl)}
-          />
-          <p className="hint">These are public identifiers, not secrets.</p>
-        </section>
-
         <section className="detail-card" aria-labelledby="website-status-heading">
           <h2 id="website-status-heading">Status</h2>
           {checked === 'loading' && (
@@ -446,24 +491,78 @@ function WebsiteHub({ website, params }: { website: Website; params?: RouteParam
               {reachability && <WebsiteReachability reachability={reachability} bare />}
             </>
           )}
-          {website.status === 'active' && (
-            <ActionButton
-              capability="toggle-website"
-              className="secondary"
-              disabled={busy}
-              onClick={() => setPending('disable')}
-            >
-              Disable website…
-            </ActionButton>
+          <h3 className="sub-heading">Installation</h3>
+          {recent === undefined ? (
+            <p>Not checked yet. Open the install steps to add it to your site.</p>
+          ) : recent > 0 ? (
+            <p role="status">
+              <span className="health-dot healthy" aria-hidden="true" />
+              <strong>Installed.</strong> {recent.toLocaleString()}{' '}
+              {recent === 1 ? 'page view' : 'page views'} in the last 24 hours.
+            </p>
+          ) : (
+            <p>
+              No page views in the last 24 hours. If you have not installed it yet, start with the
+              install steps.
+            </p>
           )}
+          <Result feedback={feedback} place="status" />
+          <div className="card-actions">
+            <a
+              className={`${recent && recent > 0 ? 'secondary' : 'primary'} button-link`}
+              href={hrefFor('manage/websites/:id/install', website.id)}
+            >
+              {recent && recent > 0 ? 'Install steps and check' : 'Install this website'}
+            </a>
+            {website.status === 'active' && (
+              <ActionButton
+                capability="toggle-website"
+                className="secondary"
+                disabled={busy}
+                onClick={() => setPending('disable')}
+              >
+                Disable website…
+              </ActionButton>
+            )}
+          </div>
         </section>
 
-        <section className="detail-card" aria-labelledby="website-excluded-heading">
-          <h2 id="website-excluded-heading">Your own visits</h2>
+        <section className="detail-card" aria-labelledby="website-details-heading">
+          <h2 id="website-details-heading">Details</h2>
+          <h3 className="sub-heading">Allowed origins</h3>
+          <ul className="origin-list">
+            {website.allowedOrigins.map((origin) => (
+              <li key={origin}>
+                <code>{origin}</code>
+              </li>
+            ))}
+          </ul>
+          <h3 className="sub-heading">Identifiers</h3>
+          <IdentifierList items={identifiersFor(projectId, website, workerUrl)} />
+          <p className="hint">These are public identifiers, not secrets.</p>
+        </section>
+
+        <section className="detail-card wide" aria-labelledby="website-collection-heading">
+          <h2 id="website-collection-heading">What is counted</h2>
+          <RegionsSetting
+            website={website}
+            busy={busy}
+            feedback={feedback}
+            onChange={(on) => void setCount('regionsEnabled', on, 'State counts')}
+            onView={() => scope.selectWebsite(website.id)}
+          />
+          <PixelSetting
+            website={website}
+            paths={status?.pixelPaths}
+            busy={busy}
+            feedback={feedback}
+            onChange={(on) => void setCount('pixelEnabled', on, 'Pixel')}
+            {...(workerUrl ? { endpoint: workerUrl } : {})}
+          />
           <ExcludedVisits website={website} hits={excludedHits} />
         </section>
 
-        <section className="detail-card" aria-labelledby="website-goals-heading">
+        <section className="detail-card wide" aria-labelledby="website-goals-heading">
           <h2 id="website-goals-heading">Goals</h2>
           <GoalsPanel
             projectId={projectId}
@@ -474,66 +573,26 @@ function WebsiteHub({ website, params }: { website: Website; params?: RouteParam
           />
         </section>
 
-        <section className="detail-card" aria-labelledby="website-pixel-heading">
-          <h2 id="website-pixel-heading">No-script pixel</h2>
-          <PixelPanel
-            website={website}
-            paths={status?.pixelPaths}
-            busy={busy}
-            onChange={(on) => void setCount('pixelEnabled', on, 'Pixel')}
-            {...(workerUrl ? { endpoint: workerUrl } : {})}
-          />
-        </section>
-
-        <section className="detail-card" aria-labelledby="website-regions-heading">
-          <h2 id="website-regions-heading">States and provinces</h2>
-          <RegionsPanel
-            website={website}
-            busy={busy}
-            onChange={(on) => void setCount('regionsEnabled', on, 'State counts')}
-            onView={() => scope.selectWebsite(website.id)}
-          />
-        </section>
-
-        <section className="detail-card" aria-labelledby="website-install-heading">
-          <h2 id="website-install-heading">Install</h2>
-          {recent === undefined ? (
-            <p className="hint">Not checked yet. Open the install steps to add it to your site.</p>
-          ) : recent > 0 ? (
-            <p className="notice success" role="status">
-              <strong>Installed.</strong> {recent.toLocaleString()}{' '}
-              {recent === 1 ? 'page view' : 'page views'} in the last 24 hours.
-            </p>
-          ) : (
-            <p className="hint">
-              No page views in the last 24 hours. If you have not installed it yet, start with the
-              install steps.
-            </p>
-          )}
-          <a
-            className={`${recent && recent > 0 ? 'secondary' : 'primary'} button-link`}
-            href={hrefFor('manage/websites/:id/install', website.id)}
-          >
-            {recent && recent > 0 ? 'Install steps and check' : 'Install this website'}
-          </a>
-        </section>
+        {setup.state?.principal?.role === 'admin' && (
+          <section className="detail-card wide" aria-labelledby="website-access-heading">
+            <div className="card-heading">
+              <div>
+                <h2 id="website-access-heading">Access keys</h2>
+                <p className="hint">
+                  Let a website owner, an analyst, or a pipeline use this website without your admin
+                  key.
+                </p>
+              </div>
+              <a
+                className="secondary button-link"
+                href={hrefFor('manage/websites/:id/access', website.id)}
+              >
+                Manage access keys
+              </a>
+            </div>
+          </section>
+        )}
       </div>
-
-      {setup.state?.principal?.role === 'admin' && (
-        <section className="detail-card" aria-labelledby="website-access-heading">
-          <h2 id="website-access-heading">Access keys</h2>
-          <p className="hint">
-            Let a website owner, an analyst, or a pipeline use this website without your admin key.
-            Create, rename, rotate, or delete keys.
-          </p>
-          <a
-            className="secondary button-link"
-            href={hrefFor('manage/websites/:id/access', website.id)}
-          >
-            Manage access keys
-          </a>
-        </section>
-      )}
 
       <DangerZone
         target={website.name}
@@ -547,6 +606,7 @@ function WebsiteHub({ website, params }: { website: Website; params?: RouteParam
         >
           Delete website…
         </ActionButton>
+        <Result feedback={feedback} place="delete" />
       </DangerZone>
 
       {pending === 'delete' && (
@@ -588,7 +648,10 @@ function WebsiteHub({ website, params }: { website: Website; params?: RouteParam
 export function WebsitePage({ websiteId, params }: { websiteId: string; params?: RouteParams }) {
   return (
     <WebsiteGate websiteId={websiteId}>
-      {(website) => <WebsiteHub website={website} {...(params ? { params } : {})} />}
+      {/* Keyed, so a result or a check never carries over to another website. */}
+      {(website) => (
+        <WebsiteHub key={website.id} website={website} {...(params ? { params } : {})} />
+      )}
     </WebsiteGate>
   );
 }

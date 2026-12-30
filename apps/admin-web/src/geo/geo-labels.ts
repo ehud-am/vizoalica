@@ -47,8 +47,3 @@ export function describeLocation(stored: string): LocationLabel {
 export const locationName = (stored: string): string => describeLocation(stored).name;
 export const continentOf = (stored: string): Continent | undefined =>
   describeLocation(stored).continent;
-
-/** Map shapes are keyed by ISO numeric code; this joins them back to the stored alpha-2 code. */
-export function codeForNumeric(numeric: string): string | undefined {
-  return COUNTRIES.find((country) => country.numeric === numeric)?.code;
-}

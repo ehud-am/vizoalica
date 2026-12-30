@@ -16,6 +16,12 @@ describe('subdivision name overrides', () => {
     expect(PLACE_OVERRIDES.get('IE-C')?.name).toBe('Connacht');
   });
 
+  it('uses current ISO codes where the map data has older ones', () => {
+    expect(PLACE_OVERRIDES.get('CZ-10')?.name).toBe('Prague');
+    expect(PLACE_OVERRIDES.get('MA-06')?.name).toBe('Casablanca-Settat');
+    expect(PLACE_OVERRIDES.get('KZ-75')?.name).toBe('Almaty');
+  });
+
   it('keeps every position on the globe', () => {
     for (const { coordinates } of PLACE_OVERRIDES.values()) {
       expect(Math.abs(coordinates[0])).toBeLessThanOrEqual(180);

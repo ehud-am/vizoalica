@@ -22,7 +22,7 @@ describe('audience attributes review', () => {
   });
 
   it('credits every input of the bundled reference data with its license', () => {
-    for (const input of ['world-atlas', 'countries-list', 'i18n-iso-countries', 'd3-geo'])
+    for (const input of ['react-svg-worldmap', 'countries-list', 'd3-geo'])
       expect(review, input).toContain(input);
     expect(review).not.toMatch(/ODbL/);
   });

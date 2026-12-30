@@ -331,7 +331,7 @@ describe('website page', () => {
     api.deleteWebsite.mockRejectedValueOnce(new Error('offline'));
     await user.click(await screen.findByRole('button', { name: 'Delete website…' }));
     await user.click(screen.getByRole('button', { name: 'Delete website' }));
-    expect(await screen.findByText(/operation was interrupted/i)).toBeTruthy();
+    expect(await screen.findByText(/change could not be confirmed/)).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1, name: /Docs/ })).toBeTruthy();
   });
 });
@@ -820,8 +820,47 @@ describe('excluding your own visits', () => {
 
     api.updateWebsite.mockRejectedValueOnce(new Error('offline'));
     await user.keyboard('{Enter}');
-    expect(await screen.findByText(/The operation was interrupted/)).toBeTruthy();
+    // The failure replaces the earlier confirmation, in the same card as the switch.
+    const setting = button.closest('section')!;
+    expect(await within(setting).findByText(/change could not be confirmed/)).toBeTruthy();
     expect(screen.queryByText(/State counts turned on/)).toBeNull();
+    expect(button.textContent).toBe('Turn off state counts');
+    // The change is applied from the accepted save; the list is not loaded again for it.
+    expect(api.listWebsites).toHaveBeenCalledTimes(1);
+  });
+
+  it('says what to do when the database is behind, or access does not allow a change', async () => {
+    sites.p1 = [{ ...excludedSite(), regionsEnabled: false }, blog];
+    go('manage/websites/s1');
+    const user = userEvent.setup();
+    render(<App />);
+    const button = await screen.findByRole('button', { name: 'Turn on state counts' });
+    api.updateWebsite.mockRejectedValueOnce(new ApiError('database_update_needed', 503));
+    await user.click(button);
+    expect(await screen.findByText(/run vizoalica deploy <name> --update/)).toBeTruthy();
+    api.updateWebsite.mockRejectedValueOnce(new ApiError('forbidden', 403));
+    await user.click(button);
+    expect(await screen.findByText(/Your access does not allow this/)).toBeTruthy();
+  });
+
+  it('keeps the new project’s websites when the project is switched during a save', async () => {
+    let finish: () => void = () => undefined;
+    api.deleteWebsite.mockImplementationOnce(
+      () => new Promise((resolve) => (finish = () => resolve({ status: 'deleted' })))
+    );
+    go('manage/websites/s1');
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole('button', { name: 'Delete website…' }));
+    await user.click(screen.getByRole('button', { name: 'Delete website' }));
+    await user.click(screen.getByRole('button', { name: /^Project/ }));
+    await user.click(screen.getByRole('menuitemradio', { name: /Beta/ }));
+    go('manage/websites');
+    expect(await screen.findByText('Shop')).toBeTruthy();
+    finish();
+    await waitFor(() => expect(api.listWebsites.mock.calls.length).toBeGreaterThanOrEqual(3));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByText('Shop')).toBeTruthy();
   });
 
   it('marks the switches unavailable to an analyst and sends nothing', async () => {

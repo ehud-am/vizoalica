@@ -22,3 +22,7 @@ export const rankedRegions = (regions: ReadonlyArray<{ region: string; views: nu
   regions
     .filter((row) => row.region !== OTHER_REGION)
     .sort((a, b) => b.views - a.views || a.region.localeCompare(b.region));
+
+/** Where a country's values are on the page, so the map can lead there. */
+export const countryRowId = (code: string) => `country-${code}`;
+export const statesTableId = (code: string) => `states-${code}`;
