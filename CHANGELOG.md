@@ -4,6 +4,8 @@ All notable changes to Vizoalica are documented in this file.
 
 ## [Unreleased]
 
+## [0.22.2] - 2026-12-30
+
 ### Changed
 
 - Geography uses one map, `react-svg-worldmap`, with and without state counts. No names are printed on it:
