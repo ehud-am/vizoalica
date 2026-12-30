@@ -829,6 +829,39 @@ describe('excluding your own visits', () => {
     expect(api.listWebsites).toHaveBeenCalledTimes(1);
   });
 
+  it('reports a failure that arrives after moving to another website', async () => {
+    sites.p1 = [{ ...excludedSite(), regionsEnabled: false }, blog];
+    let fail: () => void = () => undefined;
+    api.updateWebsite.mockImplementationOnce(
+      () => new Promise((_, reject) => (fail = () => reject(new ApiError('forbidden', 403))))
+    );
+    go('manage/websites/s1');
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole('button', { name: 'Turn on state counts' }));
+    go('manage/websites/s2');
+    await screen.findByRole('heading', { level: 1, name: /Blog/ });
+    fail();
+    const message = await screen.findByText(/^Docs: Not changed/);
+    expect(message.className).toContain('error');
+  });
+
+  it('keeps focus on the one button that disables and enables, with a failure beside it', async () => {
+    sites.p1 = [excludedSite({ status: 'disabled' }), blog];
+    go('manage/websites/s1');
+    const user = userEvent.setup();
+    render(<App />);
+    const button = await screen.findByRole('button', { name: 'Enable website' });
+    api.updateWebsite.mockRejectedValueOnce(new Error('offline'));
+    await user.click(button);
+    expect(
+      await within(button.closest('section')!).findByText(/change could not be confirmed/)
+    ).toBeTruthy();
+    await user.click(button);
+    await waitFor(() => expect(button.textContent).toBe('Disable website…'));
+    expect(document.activeElement).toBe(button);
+  });
+
   it('says what to do when the database is behind, or access does not allow a change', async () => {
     sites.p1 = [{ ...excludedSite(), regionsEnabled: false }, blog];
     go('manage/websites/s1');

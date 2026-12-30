@@ -103,6 +103,25 @@ test('Geography shows state markers once zoomed in, on the same map', async ({ p
   await map.getByRole('button', { name: 'Zoom in' }).click();
   await map.getByRole('button', { name: 'Zoom in' }).click();
   await expect(map.locator('[data-map-pin]')).toHaveCount(6);
+  // A focused marker shows its value beside it, not only on hover.
+  const frame = (await map.locator('svg[aria-label]').boundingBox())!;
+  for (let drag = 0; drag < 3; drag += 1) {
+    await page.mouse.move(frame.x + 200, frame.y + 150);
+    await page.mouse.down();
+    await page.mouse.move(frame.x + 430, frame.y + 280, { steps: 8 });
+    await page.mouse.up();
+  }
+  await page.mouse.move(2, 2);
+  const marker = map.getByRole('img', { name: /^Texas/ });
+  await marker.focus();
+  const value = (await marker.getAttribute('aria-label'))!;
+  await expect(map.locator('.map-readout')).toHaveText(value);
+  const tip = map.locator('svg text').filter({ hasText: value.split(':')[0]!, visible: true });
+  await expect(tip.first()).toBeVisible();
+  await page.waitForTimeout(300);
+  const [at, near] = [(await marker.boundingBox())!, (await tip.first().boundingBox())!];
+  expect(Math.abs(at.x - near.x) + Math.abs(at.y - near.y)).toBeLessThan(200);
+  await marker.blur();
   await expect(map.locator('svg text').filter({ visible: true })).toHaveCount(0);
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });

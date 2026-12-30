@@ -1331,6 +1331,10 @@ a.nav-item {
   stroke: var(--color-text-primary) !important;
   stroke-width: 2 !important;
 }
+[data-map-pin] circle:focus-visible {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: 1px;
+}
 /* The library sets its zoom buttons' colors inline, for a light page only. */
 .world-map [data-placement='bottom-right'],
 .world-map [data-placement='bottom-right'] button {

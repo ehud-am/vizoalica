@@ -14,7 +14,7 @@ All notable changes to Vizoalica are documented in this file.
 
 ### Fixed
 
-- On the map, countries with traffic are reachable by keyboard, with a value read-out and a legend.
+- On the map, countries with traffic that it draws are reachable by keyboard, with a value read-out and a legend.
 - A switch on the website page reports success or failure beside itself, and says when the backend needs
   an update.
 - Switching project while a website change is saving no longer empties the website list.

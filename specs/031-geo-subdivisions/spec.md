@@ -139,7 +139,8 @@ This supersedes the map rules above.
 
 - Geography MUST use the same `react-svg-worldmap` map with and without state counts.
 - The map MUST NOT print country names or marker captions. Values show on hover and focus.
-- Every country with traffic MUST be reachable and named by keyboard, with a value read-out, and lead to
+- Every country with traffic that the map draws MUST be reachable and named by keyboard, with a value read-out, and lead to
   its row in the tables. The map MUST have a legend for shading and marker ranks. This closes the
-  accessibility limit accepted for v0.22.0 on the console's side.
+  accessibility limit accepted for v0.22.0 on the console's side. Small territories the library does not
+  draw are listed in the tables only.
 - The website page MUST report the result of a switch beside that switch.

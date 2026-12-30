@@ -186,7 +186,8 @@ export function ScopeProvider({
           ? { kind: 'preset', preset: range.preset }
           : { kind: 'custom', startUtc: range.startUtc, endUtc: range.endUtc }
     });
-  }, [projectId, websiteId, range]);
+    // The list arriving settles the remembered website, also when it is gone.
+  }, [projectId, websiteId, range, loadedFor]);
 
   const setProjects = useCallback((next: Project[], preferredProjectId?: string) => {
     setProjectList(next);

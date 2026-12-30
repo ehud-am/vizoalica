@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ApiError,
   deleteWebsite,
@@ -327,6 +327,14 @@ function WebsiteHub({ website, params }: { website: Website; params?: RouteParam
   const [pending, setPending] = useState<Pending>();
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>();
+  // A failure that arrives after leaving this website's page is shown on the page in view.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const { projectId, project } = scope;
   const workerUrl = setup.state?.connection.workerUrl;
 
@@ -373,7 +381,9 @@ function WebsiteHub({ website, params }: { website: Website; params?: RouteParam
     try {
       await action();
     } catch (caught) {
-      setFeedback({ place, tone: 'error', text: failureText(caught) });
+      const text = failureText(caught);
+      if (mounted.current) setFeedback({ place, tone: 'error', text });
+      else flash.show(`${website.name}: ${text}`, 'error');
     } finally {
       setBusy(false);
       setPending(undefined);
@@ -453,14 +463,6 @@ function WebsiteHub({ website, params }: { website: Website; params?: RouteParam
             This website is disabled. It is not collecting new events, and its history stays
             available.
           </p>
-          <ActionButton
-            capability="toggle-website"
-            className="secondary"
-            disabled={busy}
-            onClick={() => void setAvailability('active')}
-          >
-            Enable website
-          </ActionButton>
         </div>
       )}
 
@@ -514,16 +516,19 @@ function WebsiteHub({ website, params }: { website: Website; params?: RouteParam
             >
               {recent && recent > 0 ? 'Install steps and check' : 'Install this website'}
             </a>
-            {website.status === 'active' && (
-              <ActionButton
-                capability="toggle-website"
-                className="secondary"
-                disabled={busy}
-                onClick={() => setPending('disable')}
-              >
-                Disable website…
-              </ActionButton>
-            )}
+            {/* One button for both, so focus stays on it when the status changes. */}
+            <ActionButton
+              capability="toggle-website"
+              className="secondary"
+              {...(busy ? { 'aria-disabled': true } : {})}
+              onClick={() => {
+                if (busy) return;
+                if (website.status === 'active') setPending('disable');
+                else void setAvailability('active');
+              }}
+            >
+              {website.status === 'active' ? 'Disable website…' : 'Enable website'}
+            </ActionButton>
           </div>
         </section>
 

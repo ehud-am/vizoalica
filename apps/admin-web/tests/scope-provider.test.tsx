@@ -95,6 +95,14 @@ describe('ScopeProvider', () => {
     mount();
     await waitFor(() => expect(scope.notice).toMatch(/previous website is no longer available/));
     expect(scope.websiteId).toBe('');
+    // It is forgotten, so the next start does not say so again.
+    expect(JSON.parse(window.localStorage.getItem(KEY)!).websiteId).toBe('');
+  });
+
+  it('keeps the remembered website stored while its list is still loading', () => {
+    window.localStorage.setItem(KEY, JSON.stringify({ projectId: 'p1', websiteId: 's1' }));
+    mount();
+    expect(JSON.parse(window.localStorage.getItem(KEY)!).websiteId).toBe('s1');
   });
 
   it('ignores malformed or unavailable storage', () => {

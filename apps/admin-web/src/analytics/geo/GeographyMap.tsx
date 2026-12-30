@@ -1,4 +1,4 @@
-import { useMemo, useState, type ComponentProps, type MouseEvent } from 'react';
+import { useMemo, useState, type ComponentProps, type FocusEvent } from 'react';
 import WorldMap, { type ISOCode, type MapPin } from 'react-svg-worldmap';
 import { createRegionsDetailProvider } from 'react-svg-worldmap-regions';
 import type { RegionsReport } from '../../api/local-operations.js';
@@ -77,7 +77,7 @@ export function GeographyMap({
   places: Places;
 }) {
   const [zoomed, setZoomed] = useState(false);
-  const [active, setActive] = useState<LocationRow>();
+  const [active, setActive] = useState('');
   const provider = useMemo(() => createRegionsDetailProvider(), []);
   const pins = useMemo(() => regionPins(report, places), [report, places]);
   const byCode = useMemo(
@@ -99,19 +99,52 @@ export function GeographyMap({
     return {
       href: '#/analytics/geography',
       'aria-label': describe(row),
-      onClick: (event: MouseEvent) => {
+      onClick: (event) => {
         event.preventDefault();
         showInTable(row.code!);
       },
-      onFocus: () => setActive(row),
-      onBlur: () => setActive(undefined),
-      onMouseEnter: () => setActive(row),
-      onMouseLeave: () => setActive(undefined)
+      onFocus: () => setActive(describe(row)),
+      onBlur: () => setActive(''),
+      onMouseEnter: () => setActive(describe(row)),
+      onMouseLeave: () => setActive('')
     };
   };
 
+  /** The marker under the pointer or focus, named by its value; undefined for anything else. */
+  const markerOf = (target: EventTarget) =>
+    target instanceof Element && target.closest('[data-map-pin]') ? target : undefined;
+
+  const focusMarker = (event: FocusEvent) => {
+    const marker = markerOf(event.target);
+    if (!marker) return;
+    setActive(marker.getAttribute('aria-label') ?? '');
+    // The library places a tooltip from the pointer only, and only once it is shown, so give it the
+    // marker's own position in the next frame.
+    requestAnimationFrame(() => {
+      if (document.activeElement !== marker) return;
+      const box = marker.getBoundingClientRect();
+      marker.dispatchEvent(
+        new MouseEvent('mousemove', {
+          bubbles: true,
+          clientX: box.left + box.width / 2,
+          clientY: box.top + box.height / 2
+        })
+      );
+    });
+  };
+
   return (
-    <figure className="dashboard-card world-map" aria-label={title}>
+    <figure
+      className="dashboard-card world-map"
+      aria-label={title}
+      onFocus={focusMarker}
+      onBlur={(event) => markerOf(event.target) && setActive('')}
+      onMouseOver={(event) =>
+        markerOf(event.target) &&
+        setActive((event.target as Element).getAttribute('aria-label') ?? '')
+      }
+      onMouseOut={(event) => markerOf(event.target) && setActive('')}
+    >
       <figcaption>
         <h2>{title}</h2>
         <p>
@@ -154,9 +187,7 @@ export function GeographyMap({
         pins={zoomed ? pins : []}
       />
       <div className="map-foot" aria-hidden="true">
-        <p className="map-readout">
-          {active ? describe(active) : 'Hover or focus a shaded country for its value.'}
-        </p>
+        <p className="map-readout">{active || 'Hover or focus a shaded country for its value.'}</p>
         <div className="map-legend">
           {pins.length > 0 && (
             <span className="legend-pins">
