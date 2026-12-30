@@ -44,6 +44,7 @@ export default {
       deleteGoal: configuration.deleteGoal.bind(configuration),
       getGoalsReport: configuration.getGoalsReport.bind(configuration),
       getFunnelsReport: configuration.getFunnelsReport.bind(configuration),
+      getRegionsReport: configuration.getRegionsReport.bind(configuration),
       listPageLabels: configuration.listPageLabels.bind(configuration),
       replacePageLabels: configuration.replacePageLabels.bind(configuration),
       getSiteSpec: configuration.getSiteSpec.bind(configuration),
@@ -117,6 +118,15 @@ export default {
       );
     } catch (error) {
       console.error('funnel roll-up failed', error instanceof Error ? error.name : 'error');
+    }
+    // Finished days' region tokens become counts above the visitor minimum, then are deleted.
+    try {
+      await repositories.rollUpRegions(
+        new Date().toISOString().slice(0, 10),
+        before.toISOString().slice(0, 10)
+      );
+    } catch (error) {
+      console.error('region roll-up failed', error instanceof Error ? error.name : 'error');
     }
     // Deletion is terminal, so whatever operators deleted is physically removed on the next run.
     // A run that hits its operation budget resumes on the next one.

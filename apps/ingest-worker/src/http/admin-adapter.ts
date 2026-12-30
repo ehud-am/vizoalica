@@ -738,6 +738,7 @@ export async function handleAdminRequest(
           tokenRequired?: unknown;
           excludedAddresses?: unknown;
           pixelEnabled?: unknown;
+          regionsEnabled?: unknown;
           groupingRules?: unknown;
         }
       | undefined;
@@ -754,6 +755,7 @@ export async function handleAdminRequest(
       !allowedOrigins ||
       (body.tokenRequired !== undefined && typeof body.tokenRequired !== 'boolean') ||
       (body.pixelEnabled !== undefined && typeof body.pixelEnabled !== 'boolean') ||
+      (body.regionsEnabled !== undefined && typeof body.regionsEnabled !== 'boolean') ||
       typeof body?.name !== 'string' ||
       body.name.trim().length < 1 ||
       body.name.length > 120 ||
@@ -773,6 +775,7 @@ export async function handleAdminRequest(
       tokenRequired: body.tokenRequired !== false,
       ...(excluded?.ok && excluded.entries.length ? { excludedAddresses: excluded.entries } : {}),
       ...(body.pixelEnabled === true ? { pixelEnabled: true } : {}),
+      ...(body.regionsEnabled === true ? { regionsEnabled: true } : {}),
       ...(grouping?.ok && grouping.rules.length ? { groupingRules: grouping.rules } : {})
     };
     await dependencies.repositories.createQuotaPolicy(policy);
@@ -780,7 +783,10 @@ export async function handleAdminRequest(
       await dependencies.repositories.createSource(source);
     } catch (error) {
       if (
-        (source.excludedAddresses?.length || source.pixelEnabled || source.groupingRules?.length) &&
+        (source.excludedAddresses?.length ||
+          source.pixelEnabled ||
+          source.regionsEnabled ||
+          source.groupingRules?.length) &&
         isMissingSchema(error)
       )
         return databaseUpdateNeeded();
@@ -844,6 +850,7 @@ export async function handleAdminRequest(
           tokenRequired?: unknown;
           excludedAddresses?: unknown;
           pixelEnabled?: unknown;
+          regionsEnabled?: unknown;
           groupingRules?: unknown;
         }
       | undefined;
@@ -866,6 +873,8 @@ export async function handleAdminRequest(
       body?.status === 'active' || body?.status === 'disabled' ? body.status : undefined;
     const tokenRequired = typeof body?.tokenRequired === 'boolean' ? body.tokenRequired : undefined;
     const pixelEnabled = typeof body?.pixelEnabled === 'boolean' ? body.pixelEnabled : undefined;
+    const regionsEnabled =
+      typeof body?.regionsEnabled === 'boolean' ? body.regionsEnabled : undefined;
     const valid =
       !!body &&
       (name !== undefined ||
@@ -873,10 +882,12 @@ export async function handleAdminRequest(
         status !== undefined ||
         tokenRequired !== undefined ||
         pixelEnabled !== undefined ||
+        regionsEnabled !== undefined ||
         grouping !== undefined ||
         excluded !== undefined) &&
       (body.tokenRequired === undefined || tokenRequired !== undefined) &&
       (body.pixelEnabled === undefined || pixelEnabled !== undefined) &&
+      (body.regionsEnabled === undefined || regionsEnabled !== undefined) &&
       (body.name === undefined || (name !== undefined && name.length > 0 && name.length <= 120)) &&
       ((body.allowedOrigins === undefined && body.origins === undefined) ||
         allowedOrigins !== undefined) &&
@@ -890,13 +901,20 @@ export async function handleAdminRequest(
             ...(status !== undefined ? { status } : {}),
             ...(tokenRequired !== undefined ? { tokenRequired } : {}),
             ...(pixelEnabled !== undefined ? { pixelEnabled } : {}),
+            ...(regionsEnabled !== undefined ? { regionsEnabled } : {}),
             ...(excluded?.ok ? { excludedAddresses: excluded.entries } : {}),
             ...(grouping?.ok ? { groupingRules: grouping.rules } : {})
           })
         : undefined;
     } catch (error) {
       // Only these fields can need a newer column, so only a request that carries one is told so.
-      if ((excluded?.ok || grouping?.ok || pixelEnabled !== undefined) && isMissingSchema(error))
+      if (
+        (excluded?.ok ||
+          grouping?.ok ||
+          pixelEnabled !== undefined ||
+          regionsEnabled !== undefined) &&
+        isMissingSchema(error)
+      )
         return databaseUpdateNeeded();
       throw error;
     }
@@ -1047,6 +1065,35 @@ export async function handleAdminRequest(
     }
     return needingSchema(async () => {
       const report = await dependencies.repositories.getFunnelsReport?.(
+        projectId!,
+        sourceId!,
+        range.startUtc,
+        range.endUtc
+      );
+      return report
+        ? Response.json(report, { headers: { 'cache-control': 'no-store' } })
+        : notFound();
+    });
+  }
+  const regionsReportMatch =
+    /^\/v1\/admin\/projects\/([^/]+)\/sources\/([^/]+)\/regions\/report$/.exec(url.pathname);
+  if (regionsReportMatch && request.method === 'GET') {
+    const [, projectId, sourceId] = regionsReportMatch;
+    if (principal.role !== 'admin' && !sourceInScope(principal.scope, projectId!, sourceId!))
+      return notFound();
+    let range;
+    try {
+      range = parseAnalyticsRange(url.searchParams.get('start'), url.searchParams.get('end'));
+    } catch (error) {
+      if (error instanceof AnalyticsRangeError)
+        return Response.json(
+          { error: error.code, field: error.field, message: error.message },
+          { status: 400 }
+        );
+      return invalid();
+    }
+    return needingSchema(async () => {
+      const report = await dependencies.repositories.getRegionsReport?.(
         projectId!,
         sourceId!,
         range.startUtc,
