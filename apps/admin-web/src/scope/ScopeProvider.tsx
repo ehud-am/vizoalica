@@ -80,6 +80,8 @@ export interface ScopeValue {
   selectWebsite: (id: string) => void;
   setRange: (range: AppliedRange) => void;
   refreshWebsites: () => Promise<Website[]>;
+  /** Applies a change the backend has accepted, without loading the list again. */
+  applyWebsiteChange: (websiteId: string, change: Partial<Website>) => void;
   dismissNotice: () => void;
 }
 
@@ -176,13 +178,16 @@ export function ScopeProvider({
   useEffect(() => {
     writeSaved({
       projectId,
-      websiteId,
+      // Until the list has loaded the remembered website is not applied yet: keep it, so a second
+      // start in that moment does not forget it.
+      websiteId: websiteId || (projectId === initial.projectId && pendingWebsite.current) || '',
       range:
         range.kind === 'preset'
           ? { kind: 'preset', preset: range.preset }
           : { kind: 'custom', startUtc: range.startUtc, endUtc: range.endUtc }
     });
-  }, [projectId, websiteId, range]);
+    // The list arriving settles the remembered website, also when it is gone.
+  }, [projectId, websiteId, range, loadedFor]);
 
   const setProjects = useCallback((next: Project[], preferredProjectId?: string) => {
     setProjectList(next);
@@ -211,9 +216,14 @@ export function ScopeProvider({
     setNotice('');
   }, []);
 
+  // The project on screen now, for a reload that finishes after the project was switched.
+  const currentProject = useRef(projectId);
+  currentProject.current = projectId;
+
   const refreshWebsites = useCallback(async () => {
     if (!projectId) return [];
     const items = await loadWebsites(projectId);
+    if (currentProject.current !== projectId) return items;
     setWebsites(items);
     setLoadedFor(projectId);
     setWebsitesError(false);
@@ -222,6 +232,12 @@ export function ScopeProvider({
     );
     return items;
   }, [projectId, loadWebsites]);
+
+  const applyWebsiteChange = useCallback(
+    (id: string, change: Partial<Website>) =>
+      setWebsites((items) => items.map((item) => (item.id === id ? { ...item, ...change } : item))),
+    []
+  );
 
   const value = useMemo<ScopeValue>(
     () => ({
@@ -241,6 +257,7 @@ export function ScopeProvider({
       selectWebsite: setWebsiteId,
       setRange: setRangeState,
       refreshWebsites,
+      applyWebsiteChange,
       dismissNotice: () => setNotice('')
     }),
     [
@@ -254,7 +271,8 @@ export function ScopeProvider({
       notice,
       setProjects,
       selectProject,
-      refreshWebsites
+      refreshWebsites,
+      applyWebsiteChange
     ]
   );
   return <ScopeContext.Provider value={value}>{children}</ScopeContext.Provider>;

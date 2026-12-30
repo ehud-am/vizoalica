@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MAX_SCALE, REGION_SCALE, RegionMap } from '../src/analytics/geo/RegionMap.js';
+import { MAX_SCALE, REGION_SCALE, GeographyMap } from '../src/analytics/geo/GeographyMap.js';
 import { toLocationData } from '../src/analytics/geo/locations.js';
 
 // The library's zoom needs real layout, so what this component passes to it is checked instead.
@@ -35,9 +35,9 @@ const places = new Map([
   ['US-CA', { name: 'California', coordinates: [-119, 37] as [number, number] }]
 ]);
 
-describe('RegionMap', () => {
+describe('GeographyMap', () => {
   it('shades countries, and adds state markers only once zoomed in', () => {
-    render(<RegionMap data={data} report={report} places={places} />);
+    render(<GeographyMap data={data} report={report} places={places} />);
     expect(screen.getByRole('figure')).toBeTruthy();
     expect(map.props.data).toEqual([{ country: 'us', value: 100 }]);
     expect(map.props.pins).toEqual([]);
@@ -47,13 +47,25 @@ describe('RegionMap', () => {
     expect(map.props.pins).toHaveLength(1);
     act(() => map.props.onZoomChange({ scale: 1, translate: [0, 0] }));
     expect(map.props.pins).toEqual([]);
+    expect(map.props.zoom.showCountryLabels).toBe(false);
+    expect(map.props.detailLevel).toBe('regions');
+    expect(screen.getByRole('figure').textContent).toContain('States:');
     expect(map.props.styleFunction({ countryValue: 100 }).fill).toBe('var(--map-4)');
     expect(map.props.styleFunction({}).fill).toBe('var(--map-none)');
   });
 
+  it('is the same map without state counts, with no markers or state borders', () => {
+    render(<GeographyMap data={data} places={new Map()} />);
+    act(() => map.props.onZoomChange({ scale: REGION_SCALE, translate: [0, 0] }));
+    expect(map.props.pins).toEqual([]);
+    expect(map.props.detailLevel).toBe('countries');
+    expect(screen.getByRole('figure').textContent).not.toContain('States:');
+    expect(map.props.hrefFunction({ countryCode: 'FR' })).toBeUndefined();
+  });
+
   it('copes with a range that has no located countries', () => {
     const none = toLocationData({ items: [], otherCount: 0, total: 0 });
-    render(<RegionMap data={none} report={report} places={new Map()} />);
+    render(<GeographyMap data={none} report={report} places={new Map()} />);
     expect(map.props.data).toEqual([]);
     expect(map.props.pins).toEqual([]);
   });

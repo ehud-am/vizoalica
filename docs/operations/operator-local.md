@@ -55,11 +55,11 @@ The console has two areas, shown as two groups in the left navigation.
 - **Analytics** is for reading. It contains Overview, Pages, Actions, Events, Sources, Geography,
   Technology, and Traffic quality, and nothing in it can change or delete anything.
 - **Manage** is for setting up. It contains Projects, Websites, and Health. Deleting or disabling
-  something lives in a separate danger zone and asks you to confirm by name.
+  something asks you to confirm by name, and deleting lives in a separate danger zone.
 
 **Websites** is a list of cards, one per website. Open a card to reach that website's own page:
 its origins, identifiers, status, and the actions **Edit**, **Install**, and **View analytics**,
-with enable, disable, and delete kept apart in a danger zone. **Edit** and **Add website** are
+with enable and disable in its Status card, and delete kept apart in a danger zone. **Edit** and **Add website** are
 pages of their own with a back link, and they ask before you leave with unsaved changes.
 **Install** asks how the website is deployed (GitHub → Cloudflare Pages, or paste a snippet),
 lists the steps, and ends with **Check now**, which reads the last 24 hours of page views.
@@ -72,8 +72,8 @@ totals by continent. Traffic through the Tor network or with no determinable loc
 as such.
 
 To see states and provinces, open the website under **Manage** and select **Turn on state counts**
-(the edit form has the same setting). Zoom the map to see a marker per place, labelled with its
-rank in the country and its page views; the table below lists the same values with bars. Each country lists its
+(the edit form has the same setting). Zoom the map to see a marker per place; hover or focus one for its
+name, page views and rank. The table below lists the same values with bars. Each country lists its
 10 leading places, however few visitors they have. See [privacy](privacy.md#location) and the
 [audience attributes review](../privacy/audience-attributes-review.md).
 

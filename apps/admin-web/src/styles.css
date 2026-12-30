@@ -743,6 +743,7 @@ textarea {
   gap: 8px;
   padding: 9px 15px;
   border: 1px solid transparent;
+  border-radius: 10px;
   font-weight: 720;
 }
 .primary {
@@ -1030,11 +1031,16 @@ pre {
   --map-2: #9ec5f4;
   --map-3: #6da7ec;
   --map-4: #3987e5;
-  --map-5: #256abf;
-  --map-6: #184f95;
-  --map-7: #0d366b;
-  --map-none: #eef1f5;
-  --map-outline: #b4bdcb;
+  --map-none: #e6eaf0;
+  --map-water: #f5f9fd;
+  --map-border: #ffffff;
+  --map-outline: #8593a8;
+  --map-tooltip: #1f2937;
+  --map-tooltip-text: #ffffff;
+  --map-pin-1: #b45309;
+  --map-pin-2: #7e22ce;
+  --map-pin-3: #047857;
+  --map-pin-other: #4b5563;
   --color-viz-bar: #2a78d6;
 }
 @media (prefers-color-scheme: dark) {
@@ -1043,11 +1049,16 @@ pre {
     --map-2: #256abf;
     --map-3: #2a78d6;
     --map-4: #3987e5;
-    --map-5: #6da7ec;
-    --map-6: #9ec5f4;
-    --map-7: #cde2fb;
-    --map-none: #18202d;
-    --map-outline: #3a4658;
+    --map-none: #2a3446;
+    --map-water: #111927;
+    --map-border: #0f1622;
+    --map-outline: #64748b;
+    --map-tooltip: #f1f5f9;
+    --map-tooltip-text: #0f172a;
+    --map-pin-1: #fbbf24;
+    --map-pin-2: #e9a8ff;
+    --map-pin-3: #6ee7b7;
+    --map-pin-other: #cbd5e1;
     --color-viz-bar: #6da7ec;
   }
 }
@@ -1056,11 +1067,16 @@ pre {
   --map-2: #256abf;
   --map-3: #2a78d6;
   --map-4: #3987e5;
-  --map-5: #6da7ec;
-  --map-6: #9ec5f4;
-  --map-7: #cde2fb;
-  --map-none: #18202d;
-  --map-outline: #3a4658;
+  --map-none: #2a3446;
+  --map-water: #111927;
+  --map-border: #0f1622;
+  --map-outline: #64748b;
+  --map-tooltip: #f1f5f9;
+  --map-tooltip-text: #0f172a;
+  --map-pin-1: #fbbf24;
+  --map-pin-2: #e9a8ff;
+  --map-pin-3: #6ee7b7;
+  --map-pin-other: #cbd5e1;
   --color-viz-bar: #6da7ec;
 }
 .workspace-single {
@@ -1287,86 +1303,94 @@ a.nav-item {
   width: 100%;
   height: auto;
 }
-.map-sphere {
-  fill: none;
-  stroke: var(--map-outline);
-  stroke-width: 1;
+.world-map figcaption p {
+  margin-bottom: 12px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
 }
-.map-country {
-  stroke: var(--color-surface-raised);
-  stroke-width: 0.5;
+.world-map svg {
+  user-select: none;
 }
-.map-country.none {
-  fill: var(--map-none);
-  stroke: var(--map-outline);
+.world-map button svg {
+  margin: auto;
+  width: 18px;
+  height: 18px;
 }
-.map-country:focus-visible,
-.map-country:hover {
-  stroke: var(--color-text-primary);
-  stroke-width: 1.5;
+.world-map svg:focus {
   outline: none;
 }
-.map-country.step-1,
-.legend-ramp .step-1 {
-  fill: var(--map-1);
-  background: var(--map-1);
+.world-map svg:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+  border-radius: 8px;
 }
-.map-country.step-2,
-.legend-ramp .step-2 {
-  fill: var(--map-2);
-  background: var(--map-2);
+.world-map svg a {
+  outline: none;
 }
-.map-country.step-3,
-.legend-ramp .step-3 {
-  fill: var(--map-3);
-  background: var(--map-3);
+.world-map svg a:focus-visible path {
+  stroke: var(--color-text-primary) !important;
+  stroke-width: 2.5 !important;
+  stroke-opacity: 1 !important;
 }
-.map-country.step-4,
-.legend-ramp .step-4 {
-  fill: var(--map-4);
-  background: var(--map-4);
+[data-map-pin] circle:focus-visible {
+  outline: none;
+  stroke: var(--color-text-primary);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
 }
-.map-country.step-5,
-.legend-ramp .step-5 {
-  fill: var(--map-5);
-  background: var(--map-5);
+/* The library sets its zoom buttons' colors inline, for a light page only. */
+.world-map [data-placement='bottom-right'],
+.world-map [data-placement='bottom-right'] button {
+  color: var(--color-text-primary) !important;
+  background: var(--color-surface-raised) !important;
+  border-color: var(--color-border-input) !important;
 }
-.map-country.step-6,
-.legend-ramp .step-6 {
-  fill: var(--map-6);
-  background: var(--map-6);
+.world-map [data-placement='bottom-right'] button {
+  border-radius: 0;
 }
-.map-country.step-7,
-.legend-ramp .step-7 {
-  fill: var(--map-7);
-  background: var(--map-7);
+.world-map [data-placement='bottom-right'] button:hover {
+  background: var(--color-surface-muted) !important;
 }
-.map-readout {
-  min-height: 1.5em;
-  margin: 8px 0;
-  color: var(--color-text-secondary);
-  font-size: 13px;
+.world-map [data-placement='bottom-right'] button:focus-visible {
+  outline-offset: -3px;
 }
-.map-legend {
+.map-foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-top: 12px;
+}
+.map-readout {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+.map-legend,
+.legend-pins {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   color: var(--color-text-secondary);
   font-size: 12px;
 }
-.legend-none,
-.legend-ramp span {
-  display: inline-block;
-  width: 22px;
-  height: 12px;
-}
-.legend-none {
-  background: var(--map-none);
-  border: 1px solid var(--map-outline);
+.legend-pins {
+  margin-right: 12px;
 }
 .legend-ramp {
   display: inline-flex;
+}
+.legend-ramp span {
+  width: 24px;
+  height: 10px;
+}
+.legend-ramp span:first-child {
+  border-radius: 5px 0 0 5px;
+}
+.legend-ramp span:last-child {
+  border-radius: 0 5px 5px 0;
 }
 .skeleton {
   min-height: 140px;
@@ -1441,7 +1465,8 @@ a.nav-item {
   }
 }
 @media (forced-colors: active) {
-  .map-country {
+  .world-map svg,
+  .legend-ramp {
     forced-color-adjust: none;
   }
 }
@@ -1557,7 +1582,154 @@ a.nav-item {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+}
+.website-sections .wide {
+  grid-column: 1 / -1;
+}
+.website-sections > .detail-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.website-page .detail-card h2 {
+  font-size: 18px;
+  font-weight: 650;
+}
+.website-page .detail-card p {
+  margin: 0;
+}
+.website-page .detail-card p a:not(.button-link) {
+  color: var(--color-text-brand);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.website-page .detail-card .hint {
+  margin-top: 12px;
+}
+.website-page .detail-card h2 + .hint {
+  margin-top: 4px;
+}
+/* About as tall as the finished checks, so the page does not move when they arrive. */
+.website-page .status-loading {
+  display: grid;
+  place-content: center;
+  min-height: 296px;
+}
+.website-page .health-grid {
+  margin-top: 8px;
+}
+.website-page .health-grid dd {
+  margin-bottom: 0;
+  font-family: inherit;
+}
+.website-page .identifier dd .link-button {
+  font-family: var(--font-sans, inherit);
+}
+.website-page .danger-zone {
+  margin-top: 16px;
+  border-radius: 15px;
+  padding: 22px;
+}
+.card-heading > .button-link {
+  flex: none;
+}
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 20px;
+}
+/* One setting per row: text on the left, its control on the right. */
+.setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 24px;
+  padding: 20px 0;
+  border-top: 1px solid var(--color-border-default);
+}
+.setting:first-of-type {
+  margin-top: 12px;
+}
+.setting:last-child {
+  padding-bottom: 0;
+}
+.setting-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.setting-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+.setting-action {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: 6px;
+  max-width: 260px;
+}
+.setting-body {
+  grid-column: 1;
+  display: grid;
+  gap: 8px;
+  max-width: 76ch;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+.setting-body > * {
+  min-width: 0;
+}
+.setting-body pre {
+  margin-bottom: 0;
+}
+.setting-result .notice {
+  margin-top: 6px;
+}
+.danger-zone .setting-result {
+  align-self: center;
+}
+.status.off {
+  color: var(--color-text-secondary);
+  background: var(--color-surface-muted);
+}
+.day-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+.inline-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1.2fr) auto;
+  gap: 12px;
   align-items: start;
+  margin-top: 16px;
+}
+.inline-form .field {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.inline-form .field :is(input, select) {
+  height: 44px;
+}
+.inline-form small {
+  color: var(--color-text-secondary);
+}
+/* Level with the inputs, which sit below their labels. */
+.inline-form > button {
+  margin-top: 25px;
+}
+.panel-link {
+  padding-top: 14px;
 }
 .sub-heading {
   margin: 18px 0 8px;
@@ -1887,8 +2059,24 @@ a.nav-item {
 }
 @media (max-width: 959px) {
   .website-sections,
+  .inline-form,
+  .setting,
   .tabs-cards {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .setting-action {
+    grid-column: 1;
+    grid-row: auto;
+    justify-items: start;
+    order: 1;
+    max-width: none;
+  }
+  .inline-form > button {
+    margin-top: 0;
+    justify-self: start;
+  }
+  .website-page .card-heading {
+    flex-wrap: wrap;
   }
   .install-step {
     padding-left: 40px;
@@ -2713,8 +2901,5 @@ a.nav-item {
   height: 4px;
   margin-top: 4px;
   border-radius: 2px;
-  background: var(--map-5);
-}
-.region-map svg {
-  user-select: none;
+  background: var(--map-4);
 }

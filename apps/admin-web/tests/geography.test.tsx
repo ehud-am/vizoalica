@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App.js';
@@ -7,10 +7,9 @@ import { ApiError } from '../src/api/local-operations.js';
 import { DEFAULT_ENVIRONMENTS } from './setup.js';
 import type { CountItem } from '../src/api/local-operations.js';
 import { COUNTRIES } from '../src/geo/countries.js';
-import { stepFor } from '../src/analytics/geo/WorldMap.js';
 import { continentTotals, toLocationData } from '../src/analytics/geo/locations.js';
 import { hasRegionRows } from '../src/analytics/geo/regions.js';
-import { regionPins } from '../src/analytics/geo/RegionMap.js';
+import { regionPins, stepFor } from '../src/analytics/geo/GeographyMap.js';
 import { makeOverview } from './fixtures/console.js';
 
 const api = vi.hoisted(() => ({
@@ -41,15 +40,6 @@ function countries(items: CountItem[], otherCount = 0) {
 beforeEach(() => {
   window.location.hash = '#/analytics/geography';
   vi.stubGlobal('fetch', fetchSpy);
-  // The zoomable map measures its container, which jsdom cannot do.
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    }
-  );
   api.bootstrapSession.mockResolvedValue(undefined);
   api.listEnvironments.mockResolvedValue(DEFAULT_ENVIRONMENTS);
   api.listProjects.mockResolvedValue([{ id: 'p1', name: 'Acme' }]);
@@ -129,7 +119,7 @@ describe('Geography view', () => {
     expect(sum).toBe(100);
   });
 
-  it('draws a map with an accessible name per country with traffic, and no other requests', async () => {
+  it('draws a map with a named link per country with traffic, and makes no other requests', async () => {
     api.getAnalyticsOverview.mockResolvedValue(
       countries([
         { label: 'DE', count: 75 },
@@ -137,17 +127,14 @@ describe('Geography view', () => {
       ])
     );
     render(<App />);
-    const map = await screen.findByRole('group', { name: 'World map of page views by country' });
-    const named = within(map).getAllByRole('img');
+    const map = await screen.findByRole('figure', { name: 'Page views by country' });
+    const named = within(map).getAllByRole('link');
     expect(named.map((shape) => shape.getAttribute('aria-label')).sort()).toEqual([
       'Germany: 75 page views, 75%',
       'United States: 25 page views, 25%'
     ]);
-    for (const shape of named) expect(shape.getAttribute('tabindex')).toBe('0');
-    // Countries without traffic are drawn, distinct, and neither focusable nor announced.
-    const empty = map.querySelectorAll('.map-country.none');
-    expect(empty.length).toBeGreaterThan(100);
-    for (const shape of Array.from(empty)) expect(shape.getAttribute('tabindex')).toBeNull();
+    // Countries without traffic are drawn, but are neither links nor tab stops.
+    expect(map.querySelectorAll('path[data-country-code]').length).toBeGreaterThan(150);
     // The only requests are same-origin calls to the local API (for example the theme preference).
     for (const [target] of fetchSpy.mock.calls) expect(String(target)).toMatch(/^\/api\//);
     expect(document.querySelectorAll('iframe, script[src], link[href]')).toHaveLength(0);
@@ -156,21 +143,22 @@ describe('Geography view', () => {
       expect(image.getAttribute('src')).toMatch(/^\/brand\//);
   });
 
-  it('reads out the hovered or focused country, and clears it again', async () => {
+  it('reads out the hovered or focused country, and leads to its row in the table', async () => {
     api.getAnalyticsOverview.mockResolvedValue(countries([{ label: 'DE', count: 40 }]));
     const user = userEvent.setup();
     render(<App />);
-    const germany = await screen.findByRole('img', { name: /^Germany/ });
+    const germany = await screen.findByRole('link', { name: /^Germany/ });
     const readout = document.querySelector('.map-readout')!;
     expect(readout.textContent).toMatch(/Hover or focus/);
     await user.hover(germany);
-    expect(readout.textContent).toBe('Germany: 40 page views (100%)');
+    expect(readout.textContent).toBe('Germany: 40 page views, 100%');
     await user.unhover(germany);
     expect(readout.textContent).toMatch(/Hover or focus/);
-    germany.focus();
-    expect(await screen.findByText('Germany: 40 page views (100%)')).toBeTruthy();
-    germany.blur();
-    await waitFor(() => expect(readout.textContent).toMatch(/Hover or focus/));
+    act(() => germany.focus());
+    expect(readout.textContent).toBe('Germany: 40 page views, 100%');
+    await user.click(germany);
+    expect(document.activeElement).toBe(document.getElementById('country-DE'));
+    expect(window.location.hash).toBe('#/analytics/geography');
   });
 
   it('sorts by location and by page views, toggling direction, and announces the sort', async () => {
@@ -245,7 +233,7 @@ describe('Geography view', () => {
     cleanup();
     api.getAnalyticsOverview.mockResolvedValue(countries([{ label: 'JP', count: 9 }]));
     render(<App />);
-    expect(await screen.findByRole('img', { name: /^Japan: 9 page views, 100%/ })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: /^Japan: 9 page views, 100%/ })).toBeTruthy();
   });
 });
 
@@ -303,13 +291,16 @@ describe('states and provinces', () => {
     ]);
     expect(section.textContent).toContain('The 10 leading places');
     expect(screen.getByText('Page views by country and state')).toBeTruthy();
+    // With states listed, the country on the map leads to them.
+    await userEvent.setup().click(screen.getByRole('link', { name: /^United States/ }));
+    expect(document.activeElement).toBe(document.getElementById('states-US'));
   });
 
   it('keeps the country map and explains why when there is nothing to show', async () => {
     api.getRegionsReport.mockResolvedValue(report([], false));
     render(<App />);
     expect(await screen.findByText(/Turned off for this website/)).toBeTruthy();
-    expect(screen.getByRole('group', { name: 'World map of page views by country' })).toBeTruthy();
+    expect(screen.getByRole('figure', { name: 'Page views by country' })).toBeTruthy();
     cleanup();
     api.getRegionsReport.mockResolvedValue(report([]));
     render(<App />);
@@ -328,6 +319,7 @@ describe('states and provinces', () => {
     expect(hasRegionRows(report([other]) as never)).toBe(false);
     expect(hasRegionRows(undefined)).toBe(false);
     expect(regionPins(report([other]) as never, new Map())).toEqual([]);
+    expect(regionPins(undefined, new Map())).toEqual([]);
   });
 
   it('says an older backend has no states, and asks for one website', async () => {
@@ -340,15 +332,15 @@ describe('states and provinces', () => {
     expect(await screen.findByText(/Choose one website/)).toBeTruthy();
   });
 
-  it('labels markers with rank and count, told apart by shape, only where the place is known', () => {
+  it('tells markers apart by shape and names them on focus, without text on the map', () => {
     const places = new Map([
       ['US-CA', { name: 'California', coordinates: [-119, 37] as [number, number] }],
       ['US-TX', { name: 'Texas', coordinates: [-99, 31] as [number, number] }]
     ]);
     const pins = regionPins(report([us]) as never, places);
     expect(pins.map((pin) => [pin.caption, pin.shape, pin.priority])).toEqual([
-      ['#1 CA 340', 'diamond', 340],
-      ['#2 TX 120', 'square', 120]
+      ['', 'diamond', 340],
+      ['', 'square', 120]
     ]);
     expect(pins[0]!.tooltip).toBe('California: 340 page views, rank 1');
   });
@@ -358,10 +350,10 @@ describe('location helpers', () => {
   it('scales map classes on a square-root scale between the smallest and largest value', () => {
     expect(stepFor(0, 1, 100)).toBe(0);
     expect(stepFor(5, 1, 0)).toBe(0);
-    expect(stepFor(5, 5, 5)).toBe(7);
+    expect(stepFor(5, 5, 5)).toBe(4);
     expect(stepFor(1, 1, 10000)).toBe(1);
-    expect(stepFor(10000, 1, 10000)).toBe(7);
-    expect(stepFor(2500, 1, 10000)).toBe(3);
+    expect(stepFor(10000, 1, 10000)).toBe(4);
+    expect(stepFor(2500, 1, 10000)).toBe(2);
     // Values that are close together still land in different classes.
     expect(stepFor(300, 280, 1000)).toBeLessThan(stepFor(900, 280, 1000));
   });

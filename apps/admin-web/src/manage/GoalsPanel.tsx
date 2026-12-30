@@ -217,9 +217,9 @@ export function GoalsPanel({
           {error}
         </p>
       )}
-      <a className="secondary button-link" href={hrefFor('analytics/goals')}>
-        See conversions
-      </a>
+      <p className="panel-link">
+        <a href={hrefFor('analytics/goals')}>See conversions</a>
+      </p>
     </>
   );
 }

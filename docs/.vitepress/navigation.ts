@@ -93,6 +93,7 @@ export const sidebar: NavGroup[] = [
     // the accessibility check.
     text: 'Changelog',
     items: [
+      { text: 'v0.22.2', link: '/releases/v0.22.2' },
       { text: 'v0.22.1', link: '/releases/v0.22.1' },
       { text: 'v0.22.0', link: '/releases/v0.22.0' },
       { text: 'v0.21.3', link: '/releases/v0.21.3' },
@@ -116,7 +117,7 @@ export const nav = [
   { text: 'Docs', link: '/operations/deploy' },
   { text: 'Privacy', link: '/operations/privacy' },
   { text: 'Get involved', link: '/community' },
-  { text: 'Changelog', link: '/releases/v0.22.1' }
+  { text: 'Changelog', link: '/releases/v0.22.2' }
 ];
 
 /** Every page address the navigation reaches, without the leading slash. */

@@ -43,7 +43,7 @@ const SHOTS: Shot[] = [
     file: '02-geography.png',
     route: 'analytics/geography',
     scheme: 'light',
-    ready: '.map-country.step-7'
+    ready: '.world-map svg a'
   },
   { file: '03-technology.png', route: 'analytics/technology', scheme: 'light', ready: '.bar-list' },
   { file: '04-websites.png', route: 'manage/websites', scheme: 'light', ready: '.website-card' },

@@ -30,7 +30,7 @@ describe('developer-centric visual system', () => {
     expect(trend).toContain('var(--color-chart-1)');
     // Bars and the map use the sequential ramp defined as tokens, so both themes are covered.
     expect(css).toContain('--color-viz-bar');
-    for (let step = 1; step <= 7; step += 1) expect(css).toContain(`--map-${step}`);
+    for (let step = 1; step <= 4; step += 1) expect(css).toContain(`--map-${step}`);
     expect(`${trend}${distribution}`).not.toMatch(/#215c42|#d08a31|#b56a22/);
   });
 

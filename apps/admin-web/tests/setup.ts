@@ -11,6 +11,15 @@ export const DEFAULT_ENVIRONMENTS = {
 // which is how a console that cannot ask how far along it is has always been tested.
 beforeEach(() => {
   if (typeof window === 'undefined') return;
+  // The map measures its container, which jsdom cannot do.
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  );
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL) => {

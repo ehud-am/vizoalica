@@ -2,7 +2,7 @@
 import { cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useRegionPlaces } from '../src/analytics/geo/useRegionPlaces.js';
-import { regionPins } from '../src/analytics/geo/RegionMap.js';
+import { regionPins } from '../src/analytics/geo/GeographyMap.js';
 
 const load = vi.hoisted(() => vi.fn());
 vi.mock('react-svg-worldmap-regions', () => ({
@@ -62,6 +62,6 @@ describe('useRegionPlaces', () => {
     );
     const pins = regionPins(report('US', ['A', 'B', 'C', 'D', 'E']), places);
     expect(pins.map((pin) => pin.shape)).toEqual(['diamond', 'square', 'pin', 'pin']);
-    expect(pins[3]!.color).toBe('#6b7280');
+    expect(pins[3]!.color).toBe('var(--map-pin-other)');
   });
 });

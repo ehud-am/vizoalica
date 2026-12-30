@@ -151,3 +151,61 @@ test('the website page counts dropped visits and the edit page takes the list by
   await page.keyboard.type('\n10.0.0.0/8');
   await expect(page.getByRole('button', { name: 'Save changes' })).toBeEnabled();
 });
+
+test('the count switches work by keyboard and report beside the switch', async ({ page }) => {
+  await page.goto('/#/manage/websites/site-1');
+  for (const [title, what] of [
+    ['States and provinces', 'state counts'],
+    ['No-script pixel', 'the pixel']
+  ] as const) {
+    const setting = page.getByRole('region', { name: title });
+    const button = setting.getByRole('button', { name: new RegExp(what) });
+    await expect(button).toHaveText(`Turn on ${what}`);
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await expect(button).toHaveText(`Turn off ${what}`);
+    await expect(button).toBeFocused();
+    await expect(setting.getByText(/turned on\./)).toBeInViewport();
+  }
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+      )
+    ).toBeLessThanOrEqual(1);
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      const results = await new AxeBuilder({ page }).analyze();
+      expect(
+        results.violations.filter((item) => ['critical', 'serious'].includes(item.impact ?? '')),
+        `${scheme} at ${width}`
+      ).toEqual([]);
+    }
+  }
+});
+
+test('a refused switch says why, beside the switch, and stays off', async ({ page }) => {
+  await mockConsole(page, { updateError: 'database_update_needed' });
+  await page.goto('/#/manage/websites/site-1');
+  const setting = page.getByRole('region', { name: 'States and provinces' });
+  await setting.getByRole('button', { name: 'Turn on state counts' }).click();
+  await expect(setting.getByText(/--update, then try again/)).toBeInViewport();
+  await expect(setting.getByRole('button', { name: 'Turn on state counts' })).toBeVisible();
+});
+
+test('the page does not jump when the status checks arrive', async ({ page }) => {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/(status|reachability)$/, async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.goto('/#/manage/websites/site-1');
+  const setting = page.getByRole('region', { name: 'States and provinces' });
+  await expect(page.getByText('Installed.')).toBeVisible();
+  const before = (await setting.boundingBox())!.y;
+  release();
+  await expect(page.getByText('Operational status')).toBeVisible();
+  expect(Math.abs((await setting.boundingBox())!.y - before)).toBeLessThan(24);
+});
