@@ -24,6 +24,7 @@ import {
   analyticsCampaigns,
   analyticsRageClicks,
   analyticsFunnels,
+  analyticsRegions,
   analyticsGoals,
   analyticsCustomEvents,
   analyticsOverview
@@ -388,6 +389,23 @@ export function createLocalServer(options: ServerOptions) {
             client,
             funnelsRoute[1]!,
             funnelsRoute[2]!,
+            url.searchParams.get('start') ?? '',
+            url.searchParams.get('end') ?? ''
+          )
+        );
+      }
+      const regionsRoute = /^\/api\/projects\/([^/]+)\/websites\/([^/]+)\/regions\/report$/.exec(
+        url.pathname
+      );
+      if (regionsRoute && request.method === 'GET') {
+        assertSafeIds(regionsRoute[1]!, regionsRoute[2]!);
+        return send(
+          response,
+          200,
+          await analyticsRegions(
+            client,
+            regionsRoute[1]!,
+            regionsRoute[2]!,
             url.searchParams.get('start') ?? '',
             url.searchParams.get('end') ?? ''
           )

@@ -1,0 +1,96 @@
+import { formatNumber, formatShare } from '../../format.js';
+import { describeLocation } from '../../geo/geo-labels.js';
+import type { RegionsReportState } from '../useRegionsReport.js';
+import { OTHER_REGION, rankedRegions, regionId, type Places } from './regions.js';
+
+/** States and provinces by country, with a bar per row. The accessible equivalent of the markers. */
+export function RegionTable({
+  state,
+  places,
+  websiteChosen
+}: {
+  state: RegionsReportState;
+  places: Places;
+  websiteChosen: boolean;
+}) {
+  const { report, status, error, retry } = state;
+  const body = () => {
+    if (!websiteChosen) return <p>Choose one website to see states and provinces.</p>;
+    if (status === 'error')
+      return (
+        <p role="alert">
+          {error}{' '}
+          <button type="button" className="secondary" onClick={retry}>
+            Try again
+          </button>
+        </p>
+      );
+    if (!report) return <p>Loading states and provinces…</p>;
+    if (report.countries.length === 0)
+      return (
+        <p>
+          {report.enabled
+            ? 'No state or province counts in this range yet. A day appears after it ends (UTC).'
+            : 'Turned off for this website. Switch it on under Edit website.'}
+        </p>
+      );
+    return report.countries.map((entry) => {
+      const name = describeLocation(entry.country).name;
+      const ranked = rankedRegions(entry.regions);
+      const rows = [...ranked, ...entry.regions.filter((row) => row.region === OTHER_REGION)];
+      const top = Math.max(...rows.map((row) => row.views));
+      return (
+        <div className="data-scroll" key={entry.country}>
+          <table>
+            <caption>{name}</caption>
+            <thead>
+              <tr>
+                <th scope="col" className="numeric">
+                  Rank
+                </th>
+                <th scope="col">State or province</th>
+                <th scope="col" className="numeric">
+                  Page views
+                </th>
+                <th scope="col" className="numeric">
+                  Share
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, index) => (
+                <tr key={row.region}>
+                  <td className="numeric">{index < ranked.length ? index + 1 : '—'}</td>
+                  <th scope="row">
+                    {row.region === OTHER_REGION
+                      ? 'Other or unknown'
+                      : (places.get(regionId(entry.country, row.region))?.name ?? row.region)}
+                    <span
+                      className="region-bar"
+                      aria-hidden="true"
+                      style={{ width: `${(row.views / top) * 100}%` }}
+                    />
+                  </th>
+                  <td className="numeric">{formatNumber(row.views)}</td>
+                  <td className="numeric">{formatShare(row.views, entry.views)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    });
+  };
+  return (
+    <section className="dashboard-card region-table" aria-labelledby="region-table-title">
+      <h2 id="region-table-title">States and provinces</h2>
+      {report && report.countries.length > 0 && (
+        <p className="secondary-text">
+          A place is listed for a day only with at least {report.minimumVisitors} visitors that day;
+          the rest are in Other.
+        </p>
+      )}
+      {body()}
+    </section>
+  );
+}

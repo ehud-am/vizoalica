@@ -5,6 +5,7 @@ import type {
   CampaignsReport,
   CustomEventsReport,
   FunnelsReport,
+  RegionsReport,
   GoalsReport,
   RageClicksReport
 } from '../contracts.js';
@@ -313,4 +314,26 @@ export async function analyticsFunnels(
     throw new Error('database_update_needed');
   if (!response.ok) throw new Error('unavailable');
   return (await response.json()) as FunnelsReport;
+}
+
+export async function analyticsRegions(
+  client: WorkerClient,
+  projectId: string,
+  sourceId: string,
+  startUtc: string,
+  endUtc: string
+): Promise<RegionsReport> {
+  if (!isSafeId(projectId) || !isSafeId(sourceId)) throw new Error('invalid_request');
+  const range = parseAnalyticsRange(startUtc, endUtc);
+  const query = new URLSearchParams({ start: range.startUtc, end: range.endUtc });
+  const response = await client.request(
+    `/v1/admin/projects/${encodeURIComponent(projectId)}/sources/${encodeURIComponent(sourceId)}/regions/report?${query.toString()}`
+  );
+  if (response.status === 401 || response.status === 403) throw new Error('unauthorized');
+  if (response.status === 404) throw new Error('not_found');
+  if (response.status === 400) throw new Error('invalid_request');
+  if (response.status === 503 && (await databaseUpdateNeeded(response)))
+    throw new Error('database_update_needed');
+  if (!response.ok) throw new Error('unavailable');
+  return (await response.json()) as RegionsReport;
 }

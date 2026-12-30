@@ -151,6 +151,14 @@ describe('regions end to end', () => {
     expect(count(sqlite, 'region_progress')).toBe(0);
   });
 
+  it('lists countries by page views, then by code', async () => {
+    const { env, sqlite } = environment();
+    sqlite.exec(
+      `INSERT INTO region_daily VALUES ('p1','s1','${day}','US','TX',10), ('p1','s1','${day}','CA','ON',10);`
+    );
+    expect((await report(env)).countries).toMatchObject([{ country: 'CA' }, { country: 'US' }]);
+  });
+
   it('counts a retried event once', async () => {
     const { env, sqlite } = environment();
     await view(env, 1, { id: 'evt-again-1' });
@@ -185,6 +193,36 @@ describe('regions end to end', () => {
     await patch(false);
     expect(count(sqlite, 'region_progress')).toBe(0);
     expect((await report(env)).enabled).toBe(false);
+  });
+
+  it('keeps accepting events on a database without the migration, and says so', async () => {
+    const { env, sqlite } = environment();
+    sqlite.exec(
+      `DROP TABLE region_progress; DROP TABLE region_daily;
+       ALTER TABLE sources DROP COLUMN regions_enabled;`
+    );
+    await view(env, 1);
+    const patch = await admin(env, '/s1', {
+      method: 'PATCH',
+      body: JSON.stringify({ regionsEnabled: true })
+    });
+    expect(patch.status).toBe(503);
+    const create = await admin(env, '', {
+      method: 'POST',
+      body: JSON.stringify({ name: 'New', allowedOrigins: [ORIGIN], regionsEnabled: true })
+    });
+    expect(create.status).toBe(503);
+    const read = await admin(env, `/s1/regions/report?start=${day}T00:00:00.000Z&end=${now()}`);
+    expect(read.status).toBe(503);
+  });
+
+  it('can be switched on when the website is created', async () => {
+    const { env } = environment();
+    const create = await admin(env, '', {
+      method: 'POST',
+      body: JSON.stringify({ name: 'New', allowedOrigins: [ORIGIN], regionsEnabled: true })
+    });
+    expect(await create.json()).toMatchObject({ regionsEnabled: true });
   });
 
   it('expires stale tokens and old counts, and rejects a bad range or unknown website', async () => {

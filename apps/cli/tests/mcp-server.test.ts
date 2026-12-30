@@ -34,6 +34,7 @@ describe('the vizoalica MCP server', () => {
       'get_goals',
       'get_inventory',
       'get_rage_clicks',
+      'get_regions',
       'get_spec',
       'get_traffic_overview',
       'get_website_status',
@@ -562,6 +563,32 @@ describe('the vizoalica MCP server', () => {
     });
     expect(limited.data!.goals).toHaveLength(1);
     expect(limited.data!.omitted).toBe(1);
+  });
+
+  it('reports states and provinces, and explains when off, empty or unsupported', async () => {
+    const ask = async (backends = defaultBackends(), website = 'Shop') =>
+      (await start({ backends })).call('get_regions', {
+        environment: 'prod',
+        project: 'Acme',
+        ...(website ? { website } : {})
+      });
+    const full = await ask();
+    expect(full.text).toContain('state and province counts for 1 countries');
+    expect(full.data!.note).toContain('10 visitors');
+    expect((await ask(defaultBackends(), '')).text).toContain('belong to one website');
+    for (const [state, words] of [
+      ['off', 'switched off'],
+      ['none', 'no state or province counts in this range yet']
+    ] as const) {
+      const backends = defaultBackends();
+      backends.prod!.emptyRegions = state;
+      expect((await ask(backends)).text).toContain(words);
+    }
+    const old = defaultBackends();
+    old.prod!.noRegions = true;
+    const stale = await ask(old);
+    expect(stale.isError).toBe(true);
+    expect(stale.text).toContain('does not report states or provinces yet');
   });
 
   it('reports funnels for one website, counts only, and explains an older backend or none deployed', async () => {

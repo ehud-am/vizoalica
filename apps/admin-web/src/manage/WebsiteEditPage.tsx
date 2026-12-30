@@ -24,6 +24,7 @@ function EditForm({ website }: { website: Website }) {
       allowedOrigins: input.allowedOrigins,
       tokenRequired: input.tokenRequired,
       ...(input.pixelEnabled !== undefined ? { pixelEnabled: input.pixelEnabled } : {}),
+      ...(input.regionsEnabled !== undefined ? { regionsEnabled: input.regionsEnabled } : {}),
       ...(input.excludedAddresses ? { excludedAddresses: input.excludedAddresses } : {}),
       ...(input.groupingRules ? { groupingRules: input.groupingRules } : {})
     });
@@ -68,6 +69,9 @@ function EditForm({ website }: { website: Website }) {
           initialTokenRequired={website.tokenRequired !== false}
           {...(website.pixelEnabled !== undefined
             ? { initialPixelEnabled: website.pixelEnabled }
+            : {})}
+          {...(website.regionsEnabled !== undefined
+            ? { initialRegionsEnabled: website.regionsEnabled }
             : {})}
           {...(Array.isArray(website.groupingRules)
             ? { initialGrouping: website.groupingRules }

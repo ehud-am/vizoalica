@@ -4,6 +4,7 @@ import type {
   CustomEventsReport as WorkerCustomEventsReport,
   RageClicksReport as WorkerRageClicksReport,
   FunnelsReport as WorkerFunnelsReport,
+  RegionsReport as WorkerRegionsReport,
   GoalsReport as WorkerGoalsReport,
   Goal as WorkerGoal,
   GroupingRule as WorkerGroupingRule,
@@ -30,6 +31,8 @@ export type Website = {
   excludedAddressCount?: number;
   /** Whether the no-JavaScript pixel counts views for this website. Off unless switched on. */
   pixelEnabled?: boolean;
+  /** Whether state and province counts are collected for this website. Off unless switched on. */
+  regionsEnabled?: boolean;
   /** Rules that rename page keys as events arrive; empty or absent means none. */
   groupingRules?: GroupingRule[];
   createdAt?: string;
@@ -195,6 +198,7 @@ export type RageClicksReport = WorkerRageClicksReport;
 export type ExcludedHitsReport = WorkerExcludedHitsReport;
 export type GoalsReport = WorkerGoalsReport;
 export type FunnelsReport = WorkerFunnelsReport;
+export type RegionsReport = WorkerRegionsReport;
 export type Goal = WorkerGoal;
 export type GroupingRule = WorkerGroupingRule;
 

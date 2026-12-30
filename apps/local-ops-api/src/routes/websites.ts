@@ -69,6 +69,7 @@ export function validateWebsiteBody(body: unknown, partial = false) {
         tokenRequired?: unknown;
         excludedAddresses?: unknown;
         pixelEnabled?: unknown;
+        regionsEnabled?: unknown;
         groupingRules?: unknown;
       }
     | undefined;
@@ -83,6 +84,8 @@ export function validateWebsiteBody(body: unknown, partial = false) {
     throw new Error('invalid_request');
   if (value.pixelEnabled !== undefined && typeof value.pixelEnabled !== 'boolean')
     throw new Error('invalid_request');
+  if (value.regionsEnabled !== undefined && typeof value.regionsEnabled !== 'boolean')
+    throw new Error('invalid_request');
   const excluded =
     value.excludedAddresses === undefined ? undefined : parseAddressList(value.excludedAddresses);
   if (excluded && !excluded.ok) throw new InvalidExcludedAddresses(excluded.reason, excluded.index);
@@ -96,6 +99,7 @@ export function validateWebsiteBody(body: unknown, partial = false) {
     value.status === undefined &&
     value.tokenRequired === undefined &&
     value.pixelEnabled === undefined &&
+    value.regionsEnabled === undefined &&
     grouping === undefined &&
     excluded === undefined
   )
@@ -106,6 +110,7 @@ export function validateWebsiteBody(body: unknown, partial = false) {
     ...(value.status !== undefined ? { status: value.status } : {}),
     ...(value.tokenRequired !== undefined ? { tokenRequired: value.tokenRequired } : {}),
     ...(value.pixelEnabled !== undefined ? { pixelEnabled: value.pixelEnabled } : {}),
+    ...(value.regionsEnabled !== undefined ? { regionsEnabled: value.regionsEnabled } : {}),
     ...(excluded?.ok ? { excludedAddresses: excluded.entries } : {}),
     ...(grouping?.ok ? { groupingRules: grouping.rules } : {})
   };

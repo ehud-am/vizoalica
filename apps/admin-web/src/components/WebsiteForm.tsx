@@ -13,6 +13,8 @@ export interface WebsiteInput {
   excludedAddresses?: string[];
   /** Only when the form shows the switch and it changed. */
   pixelEnabled?: boolean;
+  /** Only when the form shows the switch and it changed. */
+  regionsEnabled?: boolean;
   /** Only when the form shows the field and the rules changed. */
   groupingRules?: GroupingRule[];
 }
@@ -98,6 +100,7 @@ export function WebsiteForm({
   initialTokenRequired = false,
   initialExcluded,
   initialPixelEnabled,
+  initialRegionsEnabled,
   initialGrouping,
   submitLabel = 'Add website',
   onDirtyChange,
@@ -116,6 +119,8 @@ export function WebsiteForm({
    * it is left out for a viewer who may not see them (an analyst gets only a count).
    */
   initialExcluded?: string[];
+  /** Whether state and province counts are on. Left out for a backend that predates them. */
+  initialRegionsEnabled?: boolean;
   /**
    * Whether the no-JavaScript pixel is on. When given, the form shows the switch; it is left out
    * for a backend that predates it.
@@ -140,6 +145,9 @@ export function WebsiteForm({
   const [excluded, setExcluded] = useState((initialExcluded ?? []).join('\n'));
   const [pixelEnabled, setPixelEnabled] = useState(initialPixelEnabled ?? false);
   const pixelChanged = initialPixelEnabled !== undefined && pixelEnabled !== initialPixelEnabled;
+  const [regionsEnabled, setRegionsEnabled] = useState(initialRegionsEnabled ?? false);
+  const regionsChanged =
+    initialRegionsEnabled !== undefined && regionsEnabled !== initialRegionsEnabled;
   const [grouping, setGrouping] = useState(rulesToText(initialGrouping ?? []));
   const groupingRef = useRef<HTMLTextAreaElement>(null);
   const parsedGrouping = parseRuleLines(grouping);
@@ -180,6 +188,7 @@ export function WebsiteForm({
       tokenRequired !== initialTokenRequired ||
       excludedChanged ||
       pixelChanged ||
+      regionsChanged ||
       groupingChanged ||
       resolved.origins.join('\n') !==
         resolveOrigins(initialOrigins.join('\n'), undefined).origins.join('\n');
@@ -221,6 +230,7 @@ export function WebsiteForm({
         tokenRequired,
         ...(excludedChanged ? { excludedAddresses: excludedEntries } : {}),
         ...(pixelChanged ? { pixelEnabled } : {}),
+        ...(regionsChanged ? { regionsEnabled } : {}),
         ...(groupingChanged ? { groupingRules: parsedGrouping.rules } : {})
       });
       if (creating) {
@@ -401,6 +411,23 @@ export function WebsiteForm({
             For a GitHub or npm README. An image request carries no origin, so anyone who knows the
             website key could add fake views: leave this off unless you need it.{' '}
             <a href="https://vizoalica.dev/operations/pixel">How it works</a>
+          </small>
+        </div>
+      )}
+      {initialRegionsEnabled !== undefined && (
+        <div className="field">
+          <label className="checkbox-field">
+            <input
+              type="checkbox"
+              checked={regionsEnabled}
+              aria-describedby={`${id}-regions-help`}
+              onChange={(event) => setRegionsEnabled(event.target.checked)}
+            />
+            <span>Count visitors by state or province</span>
+          </label>
+          <small id={`${id}-regions-help`}>
+            Shown from the next day, and only for places with at least 10 visitors in a day. No city
+            or IP address is stored.
           </small>
         </div>
       )}

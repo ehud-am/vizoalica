@@ -103,3 +103,13 @@ An analyst asks the assistant for visitors by state or province and gets the sam
 - **Changed from the issue, needs approval**: the minimum applies per UTC day, not per selected range. Per-range suppression lets small counts be recovered by subtracting two ranges. Cost: low-traffic websites will mostly see "Other", and today is not shown.
 - The minimum is fixed, not configurable.
 - Out of scope: city, per-country map, subdivision trends, export, combining with other dimensions.
+
+## Addendum: map design (2026-12-29)
+
+This replaces any "table first, no per-country map" statement above.
+
+- The map uses `react-svg-worldmap` with `react-svg-worldmap-regions` when a website has released
+  state counts; otherwise the existing country map is shown.
+- The library cannot shade regions (yanivam/react-svg-worldmap#219). "More visitors" is shown by
+  rank and count captions, a distinct shape and color for the top three, and bars in the table.
+- Markers appear from zoom level 3. The table is the accessible equivalent.

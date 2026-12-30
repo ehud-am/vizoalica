@@ -56,6 +56,7 @@ export const sidebar: NavGroup[] = [
     items: [
       { text: 'Privacy defaults', link: '/operations/privacy' },
       { text: 'Audience attributes review', link: '/privacy/audience-attributes-review' },
+      { text: 'States and provinces review', link: '/privacy/regions-review' },
       { text: 'Action collection review', link: '/privacy/action-collection-review' },
       { text: 'Access keys review', link: '/privacy/access-keys-review' },
       { text: 'Campaign labels review', link: '/privacy/campaign-labels-review' },
