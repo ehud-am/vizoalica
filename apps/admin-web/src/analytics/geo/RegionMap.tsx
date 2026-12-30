@@ -78,6 +78,7 @@ export function RegionMap({
         }))}
         size="responsive"
         projection="equalEarth"
+        backgroundColor="var(--color-surface-raised)"
         valueSuffix="page views"
         labelColor="var(--color-text-primary)"
         labelHaloColor="var(--color-surface-raised)"

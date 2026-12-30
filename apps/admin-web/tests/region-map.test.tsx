@@ -26,6 +26,8 @@ const data = toLocationData({
 });
 const report = {
   enabled: true,
+  startUtc: '2026-12-28T00:00:00.000Z',
+  endUtc: '2026-12-30T00:00:00.000Z',
   topPlaces: 10,
   countries: [{ country: 'US', views: 40, regions: [{ region: 'CA', views: 40 }] }]
 };

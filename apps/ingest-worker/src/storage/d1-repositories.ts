@@ -270,6 +270,12 @@ export type PurgeTargets = {
 };
 export type PurgeRowResult = { rows: Record<string, number>; complete: boolean };
 
+/** A missing migration is expected during an upgrade; anything else is worth a line in the log. */
+const warnRegions = (error: unknown) => {
+  if (!isMissingSchema(error))
+    console.warn('state counts not recorded', error instanceof Error ? error.name : 'error');
+};
+
 export class D1Repositories
   implements ProjectRepository, IngestionDecisionRepository, AdminRepository
 {
@@ -443,7 +449,7 @@ export class D1Repositories
         .first<{ regions_enabled: number }>();
       return row?.regions_enabled === 1;
     } catch (error) {
-      if (!isMissingSchema(error)) throw error;
+      warnRegions(error);
       return false;
     }
   }
@@ -828,14 +834,21 @@ export class D1Repositories
     try {
       for (const later of [
         campaignItems.length ? campaignStatements(this.db, campaignItems, nonce) : [],
-        rageItems.length ? rageStatements(this.db, rageItems, nonce) : [],
-        regionHits.length ? regionStatements(this.db, regionHits, nonce) : []
+        rageItems.length ? rageStatements(this.db, rageItems, nonce) : []
       ]) {
         if (!later.length) continue;
         try {
           await this.runBatch(later);
         } catch (error) {
           if (!isMissingSchema(error)) throw error;
+        }
+      }
+      // Best effort: state counts never fail ingestion.
+      if (regionHits.length) {
+        try {
+          await this.runBatch(regionStatements(this.db, regionHits, nonce));
+        } catch (error) {
+          warnRegions(error);
         }
       }
     } finally {
@@ -1013,7 +1026,6 @@ export class D1Repositories
         projectId
       )
       .run();
-    // Turning it off also drops the tokens not yet turned into counts.
     return (result.meta?.changes ?? 0) ? this.getSource(projectId, sourceId) : undefined;
   }
   async getAnalyticsSummary(

@@ -76,6 +76,12 @@ Actions are bounded by the same per-website event quotas as page views, and the 
 pruned by the same daily retention job at 32 days, so storage stays bounded. The actions report reads
 at most 100 grouped rows and 50 per-action totals in one batch of statements, whatever the volume.
 
+## State or province counts
+
+Every page view request reads the website's setting (one row). When it is on, each batch also upserts
+one `region_daily` row per day, country and subdivision in that batch. Rows are totals only and are
+pruned at 32 days.
+
 ## Reads per dashboard request
 
 `getAnalyticsOverview` issues 15 D1 statement executions per request, regardless of range length

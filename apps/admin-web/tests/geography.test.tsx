@@ -252,6 +252,8 @@ describe('Geography view', () => {
 describe('states and provinces', () => {
   const report = (countriesList: unknown[], enabled = true) => ({
     enabled,
+    startUtc: '2026-12-28T00:00:00.000Z',
+    endUtc: '2026-12-30T00:00:00.000Z',
     topPlaces: 10,
     countries: countriesList
   });

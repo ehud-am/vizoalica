@@ -38,7 +38,7 @@ export interface Source {
    * `/blog/*` to `/blog/:post`. Absent means none.
    */
   groupingRules?: GroupingRule[];
-  /** Whether state or province is counted (with a per-day minimum). Absent means false. */
+  /** Whether state or province is counted (as daily page view totals). Absent means false. */
   regionsEnabled?: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -510,7 +510,7 @@ export interface IngestionDecision {
 export interface RegionCountry {
   country: string;
   views: number;
-  /** ISO 3166-2 suffixes such as `TX`, and `Other` for everything below the minimum. */
+  /** ISO 3166-2 suffixes such as `TX`, and `Other` for everything outside the leading places, and unknown. */
   regions: Array<{ region: string; views: number }>;
 }
 

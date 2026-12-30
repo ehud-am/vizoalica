@@ -11,7 +11,7 @@ const coarseRegionsOnly: Plugin = {
   name: 'coarse-regions-only',
   enforce: 'pre',
   async resolveId(source, importer) {
-    const fine = /^\.\/regions\/([A-Z]{2})-[12]-\d+(\.c?js)$/.exec(source);
+    const fine = /^\.\/regions\/([A-Z]{2})-(?:[A-Z]+-)?[12]-\d+(\.c?js)$/.exec(source);
     if (!fine || !importer?.includes('react-svg-worldmap-regions')) return null;
     return this.resolve(`./regions/${fine[1]}${fine[2]}`, importer, { skipSelf: true });
   }

@@ -3,6 +3,10 @@ import { describeLocation } from '../../geo/geo-labels.js';
 import type { RegionsReportState } from '../useRegionsReport.js';
 import { OTHER_REGION, rankedRegions, regionId, type Places } from './regions.js';
 
+/** The UTC date of an instant, or of the instant just before an exclusive end. */
+const utcDay = (instant: string, exclusive = 0) =>
+  new Date(Date.parse(instant) - exclusive).toISOString().slice(0, 10);
+
 /** States and provinces by country, with a bar per row. The accessible equivalent of the markers. */
 export function RegionTable({
   state,
@@ -88,6 +92,14 @@ export function RegionTable({
         <p className="secondary-text">
           The {report.topPlaces} leading places in each country are listed. The rest, and unknown
           locations, are in Other.
+        </p>
+      )}
+      {report && report.countries.length > 0 && (
+        <p className="secondary-text">
+          Counts cover whole UTC days, {utcDay(report.startUtc)} to {utcDay(report.endUtc, 1)}, so
+          they can differ from the country totals for the chosen range. Bots, visitors who denied
+          consent and times when counting was off are not included.
+          {!report.enabled && ' Counting is now turned off; these are earlier counts.'}
         </p>
       )}
       {body()}

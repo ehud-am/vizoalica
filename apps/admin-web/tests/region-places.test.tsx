@@ -17,6 +17,8 @@ const point = (id: string) => ({
 });
 const report = (country: string, codes: string[]) => ({
   enabled: true,
+  startUtc: '2026-12-28T00:00:00.000Z',
+  endUtc: '2026-12-30T00:00:00.000Z',
   topPlaces: 10,
   countries: [{ country, views: 1, regions: codes.map((region, i) => ({ region, views: 50 - i })) }]
 });
@@ -29,9 +31,9 @@ afterEach(() => {
 describe('useRegionPlaces', () => {
   it('asks for every administrative division only when a code has no state', async () => {
     load.mockImplementation(async (_country: string, { tier }: { tier: string }) => ({
-      regions: tier === 'all' ? [point('GB-ENG'), point('GB-SCT')] : [point('GB-SCT')]
+      regions: tier === 'all' ? [point('GB-ABD'), point('GB-SCT')] : [point('GB-SCT')]
     }));
-    const data = report('GB', ['SCT', 'ENG']);
+    const data = report('GB', ['SCT', 'ABD']);
     const { result } = renderHook(() => useRegionPlaces(data));
     await waitFor(() => expect(result.current.size).toBe(2));
     expect(load).toHaveBeenCalledTimes(2);

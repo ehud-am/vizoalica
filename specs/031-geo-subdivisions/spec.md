@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-29
 
-**Status**: Draft
+**Status**: Implemented (v0.22.0); the addenda supersede the minimum-count design
 
 **Input**: Issue #143, "Geography: show visitors by state or province"
 
@@ -55,9 +55,7 @@ An analyst asks the assistant for visitors by state or province and gets the sam
 
 ### Edge Cases
 
-- Location without a subdivision, or Tor: no subdivision; missing values are "Unknown" and follow the minimum-count rule.
-- "Other" itself below the minimum: the smallest shown subdivision is merged into it.
-- No subdivision reaches the minimum: the country shows one "Other" row.
+- Location without a subdivision, or Tor: no subdivision; missing values are "Unknown" and are counted in "Other".
 - Unrecognized code: shown as the code.
 - Visitor in two subdivisions on one day: counted in each.
 - Backend older than the console: the page says an upgrade is needed.
@@ -69,14 +67,14 @@ An analyst asks the assistant for visitors by state or province and gets the sam
 - **FR-001**: The system MUST record at most country plus first-level subdivision. No city, coordinates, postal code or stored address.
 - **FR-002**: Collection MUST be off by default and set per website by an operator.
 - **FR-003**: Each country MUST list its 10 subdivisions with the most page views over the range, whatever their visitor count, and put the rest in "Other".
-- **FR-004**: Suppression MUST happen before long-term storage; suppressed values MUST NOT be stored per subdivision.
-- **FR-005**: "Other" MUST NOT allow one suppressed subdivision to be derived by subtraction.
-- **FR-006**: Temporary per-visitor data MUST be unlinkable across days, never returned by any interface, and deleted after the day is processed, at most 2 days.
+- **FR-004**: Only daily totals MUST be stored.
+- **FR-005**: (withdrawn: no minimum count.)
+- **FR-006**: No per-visitor data MUST be stored for this report.
 - **FR-007**: Bot traffic and visitors who denied consent MUST NOT be counted in this report.
 - **FR-008**: Users MUST be able to select a country and see subdivision name, page views and share for the chosen range.
-- **FR-009**: The page MUST state the days covered, the minimum-count rule, and why totals can differ from the country total.
+- **FR-009**: The page MUST state the days covered and why totals can differ from the country total.
 - **FR-010**: Existing country and continent figures MUST NOT change.
-- **FR-011**: The report MUST be available to the assistant tools, with identical suppression.
+- **FR-011**: The report MUST be available to the assistant tools, with identical figures.
 - **FR-012**: The report MUST be keyboard and screen-reader accessible.
 - **FR-013**: Released counts MUST expire with the other aggregates. No backfill.
 - **FR-014**: The privacy review and public privacy statements MUST be updated before release.
@@ -84,7 +82,6 @@ An analyst asks the assistant for visitors by state or province and gets the sam
 ### Key Entities
 
 - **Website setting**: regions on or off.
-- **Open-day record**: website, day, temporary visitor token, subdivision, views. Short-lived.
 - **Released count**: website, day, country, subdivision or "Other", views. No visitor data.
 
 ## Success Criteria *(mandatory)*
@@ -99,9 +96,7 @@ An analyst asks the assistant for visitors by state or province and gets the sam
 
 ## Assumptions
 
-- Defaults come from the proposals in issue #143: minimum 10, all countries, table first, opt-in, assistant tool included.
-- **Changed from the issue, needs approval**: the minimum applies per UTC day, not per selected range. Per-range suppression lets small counts be recovered by subtracting two ranges. Cost: low-traffic websites will mostly see "Other", and today is not shown.
-- The minimum is fixed, not configurable.
+- All countries, opt-in, assistant tool included. No minimum count.
 - Out of scope: city, per-country map, subdivision trends, export, combining with other dimensions.
 
 ## Addendum: map design (2026-12-29)

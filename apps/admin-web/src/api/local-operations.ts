@@ -510,6 +510,8 @@ export const getGoalsReport = (
   );
 };
 export interface RegionsReport {
+  startUtc: string;
+  endUtc: string;
   enabled: boolean;
   topPlaces: number;
   countries: Array<{

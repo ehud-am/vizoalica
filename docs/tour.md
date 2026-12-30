@@ -20,7 +20,7 @@ Want to click around? The [live demo site](https://example.vizoalica.dev) has a 
 
 ![The Geography screen: a world map shaded by page views per country, with the United States darkest, then Germany, the United Kingdom, and France.](./assets/promo-src/02-geography.png)
 
-<figcaption><strong>Geography.</strong> Countries by full name on a world map, a table of every country, and totals by continent. The map ships with the console and makes no network requests. Only country and continent are collected: see the <a href="/privacy/audience-attributes-review">audience attributes review</a>.</figcaption>
+<figcaption><strong>Geography.</strong> Countries by full name on a world map, a table of every country, and totals by continent. The map ships with the console and makes no network requests. Country and continent are collected, plus state or province page view totals if you switch that on: see the <a href="/privacy/audience-attributes-review">audience attributes review</a>.</figcaption>
 </figure>
 
 <figure class="tour-shot">

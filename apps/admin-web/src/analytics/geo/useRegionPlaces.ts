@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { geoCentroid } from 'd3-geo';
 import { loadRegionCollection } from 'react-svg-worldmap-regions';
 import type { RegionsReport } from '../../api/local-operations.js';
+import { PLACE_OVERRIDES } from './place-overrides.js';
 import { rankedRegions, regionId, type Place, type Places } from './regions.js';
 
 /** Bundled names and positions for the countries in the report. Nothing leaves the browser. */
@@ -15,6 +16,10 @@ export function useRegionPlaces(report: RegionsReport | undefined): Places {
         const wanted = rankedRegions(entry.regions).map((row) =>
           regionId(entry.country, row.region)
         );
+        for (const id of wanted) {
+          const override = PLACE_OVERRIDES.get(id);
+          if (override) found.set(id, override);
+        }
         // States and similar first; every administrative division only for codes still unmatched.
         for (const tier of ['governing', 'all'] as const) {
           if (wanted.every((id) => found.has(id))) break;
