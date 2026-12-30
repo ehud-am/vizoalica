@@ -67,7 +67,8 @@ describe('Set goal from a report', () => {
     const target = await screen.findByLabelText('What to count');
     expect((target as HTMLInputElement).value).toBe('/thanks');
     expect((screen.getByLabelText('Counts') as HTMLSelectElement).value).toBe('page');
-    expect(document.activeElement).toBe(screen.getByLabelText('Goal name'));
+    // Focus moves in an effect after the form appears, so wait for it.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Goal name')));
   });
 
   it('ignores an unknown kind', async () => {

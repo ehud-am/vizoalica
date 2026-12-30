@@ -29,7 +29,7 @@
 **Vizoalica** is an open-source (MIT) web and product analytics platform that you host yourself on
 Cloudflare Workers, D1, and R2. One script tag on your site sends privacy-filtered page views, clicks,
 and custom events to your own backend. A local console shows traffic over time, top pages, actions, rage
-clicks, referrers, campaigns, goals, funnels, countries, browsers, and devices, and a local MCP server lets
+clicks, referrers, campaigns, goals, funnels, countries, states and provinces (opt-in), browsers, and devices, and a local MCP server lets
 your AI assistant answer questions from the same data. Visitor data stays in your own Cloudflare account.
 
 ## Why Vizoalica
@@ -351,7 +351,7 @@ goes.
 | Register, deploy, verify, and remove a website                     | [Website activation](docs/operations/pages.md)                                                 |
 | Browser SDK reference                                              | [Browser SDK](docs/operations/browser-sdk.md)                                                  |
 | What is collected and what is not                                  | [Privacy](docs/operations/privacy.md)                                                          |
-| Why only country and continent, and not more                       | [Audience attributes review](docs/privacy/audience-attributes-review.md)                       |
+| Which location data is kept, and why                               | [Audience attributes review](docs/privacy/audience-attributes-review.md)                       |
 | What an owner or analyst key can see, and its environment boundary | [Access keys review](docs/privacy/access-keys-review.md)                                       |
 | D1 and R2 cost and capacity                                        | [Cost model](docs/operations/cost-model.md)                                                    |
 | Publishing the documentation site (vizoalica.dev)                  | [Publishing this site](docs/operations/docs-site.md)                                           |

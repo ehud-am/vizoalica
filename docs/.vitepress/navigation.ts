@@ -56,6 +56,7 @@ export const sidebar: NavGroup[] = [
     items: [
       { text: 'Privacy defaults', link: '/operations/privacy' },
       { text: 'Audience attributes review', link: '/privacy/audience-attributes-review' },
+      { text: 'States and provinces review', link: '/privacy/regions-review' },
       { text: 'Action collection review', link: '/privacy/action-collection-review' },
       { text: 'Access keys review', link: '/privacy/access-keys-review' },
       { text: 'Campaign labels review', link: '/privacy/campaign-labels-review' },
@@ -92,6 +93,7 @@ export const sidebar: NavGroup[] = [
     // the accessibility check.
     text: 'Changelog',
     items: [
+      { text: 'v0.22.0', link: '/releases/v0.22.0' },
       { text: 'v0.21.3', link: '/releases/v0.21.3' },
       { text: 'v0.21.2', link: '/releases/v0.21.2' },
       { text: 'v0.21.1', link: '/releases/v0.21.1' },
@@ -101,7 +103,6 @@ export const sidebar: NavGroup[] = [
       { text: 'v0.18.0', link: '/releases/v0.18.0' },
       { text: 'v0.17.2', link: '/releases/v0.17.2' },
       { text: 'v0.17.1', link: '/releases/v0.17.1' },
-      { text: 'v0.17.0', link: '/releases/v0.17.0' },
       { text: 'Older versions (GitHub)', link: 'https://github.com/ehud-am/vizoalica/releases' }
     ]
   }
@@ -114,7 +115,7 @@ export const nav = [
   { text: 'Docs', link: '/operations/deploy' },
   { text: 'Privacy', link: '/operations/privacy' },
   { text: 'Get involved', link: '/community' },
-  { text: 'Changelog', link: '/releases/v0.21.3' }
+  { text: 'Changelog', link: '/releases/v0.22.0' }
 ];
 
 /** Every page address the navigation reaches, without the leading slash. */

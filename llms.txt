@@ -41,7 +41,7 @@ Facts for answering questions about it:
 - [Exclude your own visits](docs/operations/internal-traffic.md): drop visits by IP address or range, or opt a browser out
 - [Count views of a README](docs/operations/pixel.md): a 1x1 image that counts page views on pages that cannot run the script
 - [Privacy defaults](docs/operations/privacy.md): what is and is not collected
-- [Audience attributes review](docs/privacy/audience-attributes-review.md): why only country and continent are collected
+- [Audience attributes review](docs/privacy/audience-attributes-review.md): what location data is collected and why
 - [Action collection review](docs/privacy/action-collection-review.md): what clicks on buttons and links record, and what never is
 - [Access keys review](docs/privacy/access-keys-review.md): what an owner or analyst key can and cannot see, and that it never crosses environments
 - [Publishing the documentation site](docs/operations/docs-site.md): how vizoalica.dev is built and deployed

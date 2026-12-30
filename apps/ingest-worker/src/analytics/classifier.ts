@@ -3,6 +3,7 @@ import type { RequestAnalyticsContext } from '../../../ingest-api/src/domain/typ
 type CloudflareRequest = Request & {
   cf?: {
     country?: unknown;
+    regionCode?: unknown;
     botManagement?: {
       score?: unknown;
       verifiedBot?: unknown;
@@ -64,6 +65,16 @@ function countryFor(value: unknown): string {
   return 'Unknown';
 }
 
+/** The first-level subdivision code, only beside a real country. */
+function regionFor(country: string, value: unknown): string {
+  return country !== 'T1' &&
+    country !== 'Unknown' &&
+    typeof value === 'string' &&
+    /^[A-Za-z0-9]{1,3}$/.test(value)
+    ? value.toUpperCase()
+    : 'Unknown';
+}
+
 export function classifyRequest(request: Request): RequestAnalyticsContext {
   const cf = (request as CloudflareRequest).cf;
   const raw = request.headers.get('user-agent') ?? '';
@@ -82,8 +93,10 @@ export function classifyRequest(request: Request): RequestAnalyticsContext {
           ? 'human'
           : 'unknown';
   const family = bot ?? browser.name;
+  const country = countryFor(cf?.country);
   return {
-    country: countryFor(cf?.country),
+    country,
+    region: regionFor(country, cf?.regionCode),
     browser: browser.name,
     os: osFor(ua),
     device: /iPad|Tablet/i.test(ua)

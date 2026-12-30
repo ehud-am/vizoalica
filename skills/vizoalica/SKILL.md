@@ -50,6 +50,7 @@ If these tools are missing, the user can add them with `vizoalica mcp install --
 | `get_campaigns`          | Which tagged links (UTM source, medium, campaign) brought visitors: page views, visitors, trend, top combinations.                                                      |
 | `get_rage_clicks`        | Buttons and links clicked repeatedly (3+ clicks within a second): bursts per control and page, clicks, trend.                                                           |
 | `get_goals`              | Conversions of a website's goals (page view, click, event): conversions, visitors, rate, trend. Needs one website.                                                      |
+| `get_regions`            | Page views by state or province for one website, when switched on; 10 per country, the rest "Other". Needs one website.                                                 |
 | `get_funnels`            | Ordered same-day funnels of the deployed spec: visitors per step, drop-off, completion, entry channels (counts only). Needs one website.                                |
 | `validate_spec`          | Check a site spec (every problem at once, personal data refused) and get it in plain words and the goals its funnels create. Touches no environment.                    |
 | `compare_spec`           | Compare a re-crawled spec with the deployed one: what was added, removed, renamed or moved, and funnel steps whose target is gone. Touches nothing.                     |

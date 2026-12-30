@@ -42,8 +42,8 @@ describe('GET /v1/admin/backend', () => {
     expect(await response.json()).toEqual({
       workerVersion: '0.6.4',
       schema: {
-        applied: 15,
-        expected: 15,
+        applied: 16,
+        expected: 16,
         appliedNames: [
           '0001_initial.sql',
           '0002_access_keys.sql',
@@ -59,7 +59,8 @@ describe('GET /v1/admin/backend', () => {
           '0012_site_specs.sql',
           '0013_drop_site_specs.sql',
           '0014_site_specs.sql',
-          '0015_funnel_reports.sql'
+          '0015_funnel_reports.sql',
+          '0016_region_reports.sql'
         ],
         status: 'current'
       },

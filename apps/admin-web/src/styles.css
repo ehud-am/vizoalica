@@ -2699,3 +2699,22 @@ a.nav-item {
   stroke-width: 3px;
   stroke-linejoin: round;
 }
+/* States and provinces. */
+.geo-layout .region-table {
+  grid-column: 1 / -1;
+}
+.region-table caption {
+  text-align: left;
+  font-weight: 600;
+  padding: 8px 0 4px;
+}
+.region-bar {
+  display: block;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 2px;
+  background: var(--map-5);
+}
+.region-map svg {
+  user-select: none;
+}

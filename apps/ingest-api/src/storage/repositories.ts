@@ -17,6 +17,7 @@ import type {
   RageClicksReport,
   Goal,
   FunnelsReport,
+  RegionsReport,
   GoalsReport,
   PageLabel,
   StoredSiteSpec,
@@ -106,6 +107,7 @@ export interface AdminRepository {
       excludedAddresses?: string[];
       pixelEnabled?: boolean;
       groupingRules?: GroupingRule[];
+      regionsEnabled?: boolean;
     }
   ): Promise<Source | undefined>;
   getSource(projectId: string, sourceId: string): Promise<Source | undefined>;
@@ -160,6 +162,13 @@ export interface AdminRepository {
     startUtc: string,
     endUtc: string
   ): Promise<GoalsReport | undefined>;
+  /** Counts by state or province. Absent on a Worker whose database predates schema 16. */
+  getRegionsReport?(
+    projectId: string,
+    sourceId: string,
+    startUtc: string,
+    endUtc: string
+  ): Promise<RegionsReport | undefined>;
   /** Funnels of the deployed spec, counted. Absent on a Worker whose database predates schema 15. */
   getFunnelsReport?(
     projectId: string,

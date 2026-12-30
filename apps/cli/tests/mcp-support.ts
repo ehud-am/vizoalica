@@ -39,6 +39,10 @@ export type FakeBackend = {
   noRageClicks?: boolean;
   /** Answer the goals report as a Worker that predates it does. */
   noGoals?: boolean;
+  /** Answer the regions report as a Worker that predates it does. */
+  noRegions?: boolean;
+  /** State counts switched off, or on with nothing yet. */
+  emptyRegions?: 'off' | 'none';
   /** Answer the funnels report as a Worker that predates it does. */
   noFunnels?: boolean;
   /** Funnels report with no funnels in it. */
@@ -248,6 +252,16 @@ export function fakeWorkers(backends: Record<string, FakeBackend>) {
         })),
         other: { rows: 3, count: 4 },
         availability: { state: 'processing', taxonomyVersions: [1] }
+      });
+    }
+    if (/^\/v1\/admin\/projects\/[^/]+\/sources\/[^/]+\/regions\/report$/.test(path)) {
+      if (backend.noRegions) return json({ error: 'not_found' }, 404);
+      return json({
+        enabled: backend.emptyRegions !== 'off',
+        topPlaces: 10,
+        countries: backend.emptyRegions
+          ? []
+          : [{ country: 'US', views: 30, regions: [{ region: 'CA', views: 30 }] }]
       });
     }
     if (/^\/v1\/admin\/projects\/[^/]+\/sources\/[^/]+\/funnels\/report$/.test(path)) {

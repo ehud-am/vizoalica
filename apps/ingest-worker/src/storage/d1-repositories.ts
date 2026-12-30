@@ -25,6 +25,7 @@ import type {
   StoredSiteSpec,
   SetupInventory,
   FunnelsReport,
+  RegionsReport,
   GoalsReport,
   GroupingRule,
   CustomEventsFilters,
@@ -44,6 +45,12 @@ import {
   rollUpFinishedDays,
   type FunnelHit
 } from './funnel-rollups.js';
+import {
+  deleteExpiredRegionData,
+  readRegionsReport,
+  regionStatements,
+  type RegionHit
+} from './region-counts.js';
 import { isMissingSchema } from './missing-schema.js';
 import {
   ACTION_EVENT_TYPE,
@@ -98,6 +105,8 @@ type SourceRow = {
   pixel_enabled?: number | null;
   /** Absent on a database older than schema 9, where nothing is grouped. */
   grouping_rules_json?: string | null;
+  /** Absent on a database older than schema 16, where no state or province is counted. */
+  regions_enabled?: number | null;
   created_at?: string;
   updated_at?: string;
 };
@@ -140,6 +149,7 @@ function sourceFromRow(row: SourceRow): Source {
     excludedAddresses: excludedAddressesFrom(row.excluded_addresses_json),
     pixelEnabled: row.pixel_enabled === 1,
     groupingRules: groupingRulesFrom(row.grouping_rules_json),
+    regionsEnabled: row.regions_enabled === 1,
     ...(row.created_at ? { createdAt: row.created_at } : {}),
     ...(row.updated_at ? { updatedAt: row.updated_at } : {})
   };
@@ -225,6 +235,7 @@ const PURGE_SOURCE_TABLES = [
   'site_specs',
   'funnel_progress',
   'funnel_daily',
+  'region_daily',
   'quota_windows',
   'ingestion_decisions',
   'administrative_audit'
@@ -258,6 +269,12 @@ export type PurgeTargets = {
   sources: Array<{ projectId: string; sourceId: string }>;
 };
 export type PurgeRowResult = { rows: Record<string, number>; complete: boolean };
+
+/** A missing migration is expected during an upgrade; anything else is worth a line in the log. */
+const warnRegions = (error: unknown) => {
+  if (!isMissingSchema(error))
+    console.warn('state counts not recorded', error instanceof Error ? error.name : 'error');
+};
 
 export class D1Repositories
   implements ProjectRepository, IngestionDecisionRepository, AdminRepository
@@ -424,6 +441,44 @@ export class D1Repositories
     }
   }
 
+  private async regionsEnabled(sourceId: string): Promise<boolean> {
+    try {
+      const row = await this.db
+        .prepare('SELECT regions_enabled FROM sources WHERE id = ?')
+        .bind(sourceId)
+        .first<{ regions_enabled: number }>();
+      return row?.regions_enabled === 1;
+    } catch (error) {
+      warnRegions(error);
+      return false;
+    }
+  }
+
+  async getRegionsReport(
+    projectId: string,
+    sourceId: string,
+    startUtc: string,
+    endUtc: string
+  ): Promise<RegionsReport | undefined> {
+    const source = await this.getSource(projectId, sourceId);
+    if (!source || source.status === 'deleted') return undefined;
+    return readRegionsReport(this.db, {
+      projectId,
+      sourceId,
+      startUtc,
+      endUtc,
+      enabled: source.regionsEnabled === true
+    });
+  }
+
+  async expireRegions(expireBeforeDay: string): Promise<void> {
+    try {
+      await deleteExpiredRegionData(this.db, expireBeforeDay);
+    } catch (error) {
+      if (!isMissingSchema(error)) throw error;
+    }
+  }
+
   private async recordAggregates(
     events: StoredEvent[],
     context: RequestAnalyticsContext | undefined,
@@ -441,6 +496,8 @@ export class D1Repositories
     const rageItems: ActionItem[] = [];
     const customItems: CustomEventItem[] = [];
     const campaignItems: CampaignItem[] = [];
+    const regionHits: RegionHit[] = [];
+    const regionsOn = new Map<string, boolean>();
     const digest = (...parts: string[]) => hmacDigest(this.analyticsDigestSecret, ...parts);
     for (const stored of events) {
       const day = stored.receivedAt.toISOString().slice(0, 10);
@@ -553,6 +610,27 @@ export class D1Repositories
               eventDigest,
               ...(visitorDigest ? { visitorDigest, identityKind } : {})
             });
+          if (
+            eventType === 'com.vizoalica.page_view.v1' &&
+            stored.consentState !== 'analytics-denied' &&
+            safeContext.traffic !== 'bot' &&
+            /^[A-Z]{2}$/.test(safeContext.country)
+          ) {
+            let on = regionsOn.get(stored.sourceId);
+            if (on === undefined) {
+              on = await this.regionsEnabled(stored.sourceId);
+              regionsOn.set(stored.sourceId, on);
+            }
+            if (on)
+              regionHits.push({
+                projectId: stored.projectId,
+                sourceId: stored.sourceId,
+                day,
+                country: safeContext.country,
+                region: safeContext.region ?? 'Unknown',
+                eventDigest
+              });
+          }
           expanded.push({
             event: stored,
             eventDigest,
@@ -744,7 +822,7 @@ export class D1Repositories
     const releaseNonce = this.db
       .prepare('UPDATE dashboard_seen_events SET request_nonce = NULL WHERE request_nonce = ?')
       .bind(nonce);
-    if (campaignItems.length === 0 && rageItems.length === 0) {
+    if (campaignItems.length === 0 && rageItems.length === 0 && regionHits.length === 0) {
       statements.push(releaseNonce);
       await this.runBatch(statements);
       return;
@@ -763,6 +841,14 @@ export class D1Repositories
           await this.runBatch(later);
         } catch (error) {
           if (!isMissingSchema(error)) throw error;
+        }
+      }
+      // Best effort: state counts never fail ingestion.
+      if (regionHits.length) {
+        try {
+          await this.runBatch(regionStatements(this.db, regionHits, nonce));
+        } catch (error) {
+          warnRegions(error);
         }
       }
     } finally {
@@ -846,9 +932,10 @@ export class D1Repositories
     const excluded = source.excludedAddresses?.length ? source.excludedAddresses : undefined;
     const pixel = source.pixelEnabled === true;
     const grouping = source.groupingRules?.length ? source.groupingRules : undefined;
+    const regions = source.regionsEnabled === true;
     await this.db
       .prepare(
-        `INSERT INTO sources (id, project_id, name, public_source_key, allowed_origins_json, status, quota_policy_id, created_at, updated_at${staticSite ? ', token_required' : ''}${excluded ? ', excluded_addresses_json' : ''}${pixel ? ', pixel_enabled' : ''}${grouping ? ', grouping_rules_json' : ''}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?${staticSite ? ', 0' : ''}${excluded ? ', ?' : ''}${pixel ? ', 1' : ''}${grouping ? ', ?' : ''})`
+        `INSERT INTO sources (id, project_id, name, public_source_key, allowed_origins_json, status, quota_policy_id, created_at, updated_at${staticSite ? ', token_required' : ''}${excluded ? ', excluded_addresses_json' : ''}${pixel ? ', pixel_enabled' : ''}${grouping ? ', grouping_rules_json' : ''}${regions ? ', regions_enabled' : ''}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?${staticSite ? ', 0' : ''}${excluded ? ', ?' : ''}${pixel ? ', 1' : ''}${grouping ? ', ?' : ''}${regions ? ', 1' : ''})`
       )
       .bind(
         source.id,
@@ -911,6 +998,7 @@ export class D1Repositories
       excludedAddresses?: string[];
       pixelEnabled?: boolean;
       groupingRules?: GroupingRule[];
+      regionsEnabled?: boolean;
     }
   ): Promise<Source | undefined> {
     const existing = await this.getSource(projectId, sourceId);
@@ -919,9 +1007,10 @@ export class D1Repositories
     const withExcluded = changes.excludedAddresses !== undefined;
     const withPixel = changes.pixelEnabled !== undefined;
     const withGrouping = changes.groupingRules !== undefined;
+    const withRegions = changes.regionsEnabled !== undefined;
     const result = await this.db
       .prepare(
-        `UPDATE sources SET name = ?, allowed_origins_json = ?, status = ?, updated_at = ?${withToken ? ', token_required = ?' : ''}${withExcluded ? ', excluded_addresses_json = ?' : ''}${withPixel ? ', pixel_enabled = ?' : ''}${withGrouping ? ', grouping_rules_json = ?' : ''} WHERE id = ? AND project_id = ? AND status != 'deleted'`
+        `UPDATE sources SET name = ?, allowed_origins_json = ?, status = ?, updated_at = ?${withToken ? ', token_required = ?' : ''}${withExcluded ? ', excluded_addresses_json = ?' : ''}${withPixel ? ', pixel_enabled = ?' : ''}${withGrouping ? ', grouping_rules_json = ?' : ''}${withRegions ? ', regions_enabled = ?' : ''} WHERE id = ? AND project_id = ? AND status != 'deleted'`
       )
       .bind(
         changes.name ?? existing.name,
@@ -932,6 +1021,7 @@ export class D1Repositories
         ...(withExcluded ? [JSON.stringify(changes.excludedAddresses)] : []),
         ...(withPixel ? [changes.pixelEnabled ? 1 : 0] : []),
         ...(withGrouping ? [JSON.stringify(changes.groupingRules)] : []),
+        ...(withRegions ? [changes.regionsEnabled ? 1 : 0] : []),
         sourceId,
         projectId
       )

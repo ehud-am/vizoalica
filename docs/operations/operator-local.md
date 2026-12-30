@@ -69,9 +69,13 @@ choice, and the time range, follow you between screens and are remembered when y
 
 **Geography** shows countries by full name on a world map, a table of every country (sortable), and
 totals by continent. Traffic through the Tor network or with no determinable location is labelled
-as such. Only country and continent are shown. See the
-[audience attributes review](../privacy/audience-attributes-review.md) for why nothing finer is
-collected.
+as such.
+
+To see states and provinces, open **Manage**, edit the website and select **Count visitors by state
+or province**. Zoom the map to see a marker per place, labelled with its
+rank in the country and its page views; the table below lists the same values with bars. Each country lists its
+10 leading places, however few visitors they have. See [privacy](privacy.md#location) and the
+[audience attributes review](../privacy/audience-attributes-review.md).
 
 **Pages** lists each page of your site with its views. A site that shows different screens without
 loading a new address (fragment routes such as `#/pricing`, or a single-page app) is listed screen by

@@ -3,11 +3,14 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App.js';
+import { ApiError } from '../src/api/local-operations.js';
 import { DEFAULT_ENVIRONMENTS } from './setup.js';
 import type { CountItem } from '../src/api/local-operations.js';
 import { COUNTRIES } from '../src/geo/countries.js';
 import { stepFor } from '../src/analytics/geo/WorldMap.js';
 import { continentTotals, toLocationData } from '../src/analytics/geo/locations.js';
+import { hasRegionRows } from '../src/analytics/geo/regions.js';
+import { regionPins } from '../src/analytics/geo/RegionMap.js';
 import { makeOverview } from './fixtures/console.js';
 
 const api = vi.hoisted(() => ({
@@ -15,7 +18,8 @@ const api = vi.hoisted(() => ({
   listEnvironments: vi.fn(),
   listProjects: vi.fn(),
   listWebsites: vi.fn(),
-  getAnalyticsOverview: vi.fn()
+  getAnalyticsOverview: vi.fn(),
+  getRegionsReport: vi.fn()
 }));
 vi.mock('../src/api/local-operations.js', async (load) => ({ ...(await load()), ...api }));
 
@@ -37,6 +41,15 @@ function countries(items: CountItem[], otherCount = 0) {
 beforeEach(() => {
   window.location.hash = '#/analytics/geography';
   vi.stubGlobal('fetch', fetchSpy);
+  // The zoomable map measures its container, which jsdom cannot do.
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  );
   api.bootstrapSession.mockResolvedValue(undefined);
   api.listEnvironments.mockResolvedValue(DEFAULT_ENVIRONMENTS);
   api.listProjects.mockResolvedValue([{ id: 'p1', name: 'Acme' }]);
@@ -45,6 +58,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  window.localStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -232,6 +246,111 @@ describe('Geography view', () => {
     api.getAnalyticsOverview.mockResolvedValue(countries([{ label: 'JP', count: 9 }]));
     render(<App />);
     expect(await screen.findByRole('img', { name: /^Japan: 9 page views, 100%/ })).toBeTruthy();
+  });
+});
+
+describe('states and provinces', () => {
+  const report = (countriesList: unknown[], enabled = true) => ({
+    enabled,
+    startUtc: '2026-12-28T00:00:00.000Z',
+    endUtc: '2026-12-30T00:00:00.000Z',
+    topPlaces: 10,
+    countries: countriesList
+  });
+  const us = {
+    country: 'US',
+    views: 500,
+    regions: [
+      { region: 'TX', views: 120 },
+      { region: 'CA', views: 340 },
+      { region: 'ZZ', views: 15 },
+      { region: 'Other', views: 25 }
+    ]
+  };
+
+  beforeEach(() => {
+    api.listWebsites.mockResolvedValue([
+      {
+        id: 's1',
+        projectId: 'p1',
+        name: 'Store',
+        publicSourceKey: 'k',
+        allowedOrigins: ['https://a.test'],
+        status: 'active'
+      }
+    ]);
+    api.getAnalyticsOverview.mockResolvedValue(countries([{ label: 'US', count: 500 }]));
+    window.localStorage.setItem(
+      'vizoalica.console.scope',
+      JSON.stringify({ projectId: 'p1', websiteId: 's1' })
+    );
+  });
+
+  it('ranks states by page views, names them, and keeps Other last without a rank', async () => {
+    api.getRegionsReport.mockResolvedValue(report([us]));
+    render(<App />);
+    const section = await screen.findByRole('region', { name: 'States and provinces' });
+    await waitFor(() => expect(section.textContent).toContain('California'), { timeout: 8000 });
+    const rows = within(section)
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => [...(row as HTMLTableRowElement).cells].map((cell) => cell.textContent));
+    expect(rows).toEqual([
+      ['1', 'California', '340', '68%'],
+      ['2', 'Texas', '120', '24%'],
+      ['3', 'ZZ', '15', '3.0%'],
+      ['—', 'Other or unknown', '25', '5.0%']
+    ]);
+    expect(section.textContent).toContain('The 10 leading places');
+    expect(screen.getByText('Page views by country and state')).toBeTruthy();
+  });
+
+  it('keeps the country map and explains why when there is nothing to show', async () => {
+    api.getRegionsReport.mockResolvedValue(report([], false));
+    render(<App />);
+    expect(await screen.findByText(/Turned off for this website/)).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'World map of page views by country' })).toBeTruthy();
+    cleanup();
+    api.getRegionsReport.mockResolvedValue(report([]));
+    render(<App />);
+    expect(await screen.findByText(/No state or province counts in this range yet/)).toBeTruthy();
+  });
+
+  it('offers a retry when the report fails', async () => {
+    api.getRegionsReport.mockRejectedValueOnce(new Error('down')).mockResolvedValue(report([us]));
+    render(<App />);
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Texas', {}, { timeout: 8000 })).toBeTruthy();
+  });
+
+  it('has nothing to rank in a country whose visitors are all in Other', () => {
+    const other = { country: 'US', views: 4, regions: [{ region: 'Other', views: 4 }] };
+    expect(hasRegionRows(report([other]) as never)).toBe(false);
+    expect(hasRegionRows(undefined)).toBe(false);
+    expect(regionPins(report([other]) as never, new Map())).toEqual([]);
+  });
+
+  it('says an older backend has no states, and asks for one website', async () => {
+    api.getRegionsReport.mockRejectedValue(new ApiError('not_found', 404));
+    render(<App />);
+    expect(await screen.findByText(/does not report states or provinces yet/)).toBeTruthy();
+    cleanup();
+    window.localStorage.clear();
+    render(<App />);
+    expect(await screen.findByText(/Choose one website/)).toBeTruthy();
+  });
+
+  it('labels markers with rank and count, told apart by shape, only where the place is known', () => {
+    const places = new Map([
+      ['US-CA', { name: 'California', coordinates: [-119, 37] as [number, number] }],
+      ['US-TX', { name: 'Texas', coordinates: [-99, 31] as [number, number] }]
+    ]);
+    const pins = regionPins(report([us]) as never, places);
+    expect(pins.map((pin) => [pin.caption, pin.shape, pin.priority])).toEqual([
+      ['#1 CA 340', 'diamond', 340],
+      ['#2 TX 120', 'square', 120]
+    ]);
+    expect(pins[0]!.tooltip).toBe('California: 340 page views, rank 1');
   });
 });
 

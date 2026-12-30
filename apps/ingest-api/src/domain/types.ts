@@ -38,6 +38,8 @@ export interface Source {
    * `/blog/*` to `/blog/:post`. Absent means none.
    */
   groupingRules?: GroupingRule[];
+  /** Whether state or province is counted (as daily page view totals). Absent means false. */
+  regionsEnabled?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -208,6 +210,7 @@ export type AnalyticsDimensionKind =
 
 export interface RequestAnalyticsContext {
   country: string;
+  region?: string;
   browser: string;
   os: string;
   device: 'desktop' | 'mobile' | 'tablet' | 'other' | 'unknown';
@@ -502,4 +505,22 @@ export interface IngestionDecision {
   projectId?: string;
   sourceId?: string;
   receivedAt: Date;
+}
+
+export interface RegionCountry {
+  country: string;
+  views: number;
+  /** ISO 3166-2 suffixes such as `TX`, and `Other` for everything outside the leading places, and unknown. */
+  regions: Array<{ region: string; views: number }>;
+}
+
+export interface RegionsReport {
+  projectId: string;
+  sourceId: string;
+  startUtc: string;
+  endUtc: string;
+  enabled: boolean;
+  /** How many leading places each country lists before the rest become 'Other'. */
+  topPlaces: number;
+  countries: RegionCountry[];
 }

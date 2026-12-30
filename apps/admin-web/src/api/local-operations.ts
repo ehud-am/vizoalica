@@ -21,6 +21,7 @@ export type Website = {
   groupingRules?: GroupingRule[];
   /** Whether the no-JavaScript pixel counts views for this website; absent from an older backend. */
   pixelEnabled?: boolean;
+  regionsEnabled?: boolean;
 };
 export type ExcludedHits = {
   /** Events dropped in the window. */
@@ -368,7 +369,10 @@ export const updateWebsite = (
   projectId: string,
   websiteId: string,
   input: Partial<
-    Pick<Website, 'name' | 'allowedOrigins' | 'status' | 'tokenRequired' | 'pixelEnabled'>
+    Pick<
+      Website,
+      'name' | 'allowedOrigins' | 'status' | 'tokenRequired' | 'pixelEnabled' | 'regionsEnabled'
+    >
   > & {
     excludedAddresses?: string[];
     groupingRules?: GroupingRule[];
@@ -502,6 +506,30 @@ export const getGoalsReport = (
   const query = new URLSearchParams({ start: startUtc, end: endUtc });
   return request<GoalsReport>(
     `${goalsPath(projectId, websiteId)}/report?${query.toString()}`,
+    signal ? { signal } : undefined
+  );
+};
+export interface RegionsReport {
+  startUtc: string;
+  endUtc: string;
+  enabled: boolean;
+  topPlaces: number;
+  countries: Array<{
+    country: string;
+    views: number;
+    regions: Array<{ region: string; views: number }>;
+  }>;
+}
+export const getRegionsReport = (
+  projectId: string,
+  websiteId: string,
+  startUtc: string,
+  endUtc: string,
+  signal?: AbortSignal
+) => {
+  const query = new URLSearchParams({ start: startUtc, end: endUtc });
+  return request<RegionsReport>(
+    `/api/projects/${encodeURIComponent(projectId)}/websites/${encodeURIComponent(websiteId)}/regions/report?${query.toString()}`,
     signal ? { signal } : undefined
   );
 };

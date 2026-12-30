@@ -4,6 +4,23 @@ All notable changes to Vizoalica are documented in this file.
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-30
+
+### Added
+
+- **States and provinces** (Analytics > Geography): the 10 leading places per country with a zoomable map
+  (`react-svg-worldmap`) and table. Off by default per website. No minimum visitor count.
+  Migration 0016 (schema 16) adds `sources.regions_enabled` and `region_daily` (totals only).
+- MCP tool `get_regions` and admin route `GET .../regions/report`.
+
+### Security
+
+- `minimatch` override raised to 11.0.25 (GHSA-p9q2-3w37-w9wr, moderate, development only).
+
+### Changed
+
+- Dependency and GitHub Actions updates (Dependabot).
+
 ## [0.21.3] - 2026-12-24
 
 ### Added

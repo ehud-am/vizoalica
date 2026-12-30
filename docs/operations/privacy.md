@@ -154,9 +154,16 @@ Client-side filtering is a convenience, not a trust boundary. The ingestion back
 
 ## Location
 
-Only the visitor's country is recorded, as an aggregate count. The console shows it by full name
-and groups it by continent. Nothing finer (region, city, or language) and nothing about people
-(age, gender, interests) is collected. The
+The visitor's country is recorded as an aggregate count, shown by full name and grouped by
+continent.
+
+An owner can also switch on **state or province** counts for one website (off by default). The
+region code comes from Cloudflare. Only page view totals per day, country and subdivision are
+stored: no IP address, coordinates or visitor token. Each country lists its 10 leading places and
+puts the rest in "Other". There is **no minimum visitor count**, so on a low-traffic website a
+listed place can stand for a single person. Bots and denied consent are not counted.
+
+City, language and facts about people (age, gender, interests) are not collected. The
 [audience attributes review](../privacy/audience-attributes-review.md) records the decision for
 each and the conditions under which any of them could be considered later.
 
