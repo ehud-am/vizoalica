@@ -1,0 +1,120 @@
+# QA report: v0.22.1 pre-release gate
+
+**How this was produced:** by a separate AI agent started with clean context, acting as a skeptical
+QA engineer. It did not write the code and re-ran every check itself; no earlier results were reused.
+The release decision belongs to the human release owner.
+
+- Date: 2026-12-30
+- Branch `032-region-toggle`, commit `9ec3ea38cdd5c8bfef572ab7ede3d882dbb7ab04`
+- Base: `origin/main` (v0.22.0)
+- Scope: console only (website page switches and results link), docs, release notes. No migration.
+
+## Recommendation
+
+**NO-GO as committed.** All automated gates pass, but F1 breaks the constitution's "preserve visible
+focus" requirement on the controls this release adds. The fix should be small. **GO** once F1 is fixed
+and tested, or if the release owner explicitly accepts it as a tracked, time-bounded accessibility
+deferral. Nothing found affects stored data, permissions or privacy.
+
+## Checks run
+
+All exited 0. `env -u NODE_OPTIONS` was used.
+
+| Command | Result |
+| --- | --- |
+| `pnpm install --frozen-lockfile` | pass |
+| `pnpm run format:check` | pass |
+| `pnpm run lint` | pass |
+| `pnpm run validate` | pass: 225 test files, 2251 passed, 2 skipped |
+| `pnpm run build` | pass |
+| `pnpm browser-sdk:build` | pass, no tracked file changed |
+| `pnpm coverage` | pass: lines 96.91%, branches 90.16%, statements 95.66%, functions 95.67% |
+| `pnpm audit --audit-level high` | no known vulnerabilities |
+| `pnpm package:build`, `pnpm package:check` | pass, "ready to publish" |
+| `pnpm generate:deploy-workflow:check` | up to date |
+| `pnpm docs:build` | pass |
+| Docs browser tests (`playwright test`, in `docs/`) | 11 passed, 2 skipped (analytics consent; site built without analytics) |
+| Console browser tests (`playwright test`, in `apps/admin-web`) | 94 passed |
+
+Browser tests used the preinstalled Chromium through a temporary config, since removed.
+
+`WebsitePage.tsx` alone has 88.49% branch coverage. The repository-wide gate (above 90%) passes with
+little margin.
+
+## Adversarial probes
+
+A temporary Playwright spec (since removed) drove the real console in Chromium with a mocked, stateful
+API.
+
+Held up:
+
+- axe (WCAG 2.x A/AA tags): no violations, light and dark, for counts off, counts on, old backend,
+  owner and analyst.
+- No horizontal overflow at 320 px or 768 px.
+- Analyst: both buttons stay focusable, show "Your access is read-only", and send nothing on Enter,
+  Space or click.
+- Double click sends one request. A later triple click sent only the one intended opposite change.
+- Each switch sends only its own field with an explicit value.
+- While one website is saving, the switch on another website page is disabled.
+- A backend without `regionsEnabled` gets update instructions and no switch.
+- "See states and provinces" opens Geography with that website selected.
+- The console compares the Worker by major and minor version, so "a backend on 0.22.0 needs no update"
+  is correct.
+- The control names in the pixel and operator docs match the UI.
+
+## Findings
+
+### F1 (medium): focus is lost after using either switch
+
+Reproduce: open Manage > a website, focus **Turn on state counts** (or **Turn on the pixel**), press
+Enter. `document.activeElement` is `body` both while saving and after the save completes; it never
+returns to the button. No focus indicator is visible. In Chromium the next Tab continues from roughly
+the same place, but a screen reader may lose its position.
+
+Cause: `CountSwitch` sets `disabled={busy}` on the focused button (`WebsitePage.tsx`). No test covers
+focus. Possible fix: keep the button focusable while busy (`aria-disabled` and ignore clicks), or
+restore focus after the save; add a keyboard test.
+
+### F2 (low): feedback after a failed save is misleading
+
+1. Turn on state counts (succeeds), then make the next PATCH fail and click **Turn off state counts**.
+   The old "State counts turned on for Docs." confirmation stays next to the error.
+2. If the PATCH succeeds but the website list reload fails, the page shows "turned off" and "The
+   operation was interrupted" while the card still says "On".
+3. A backend whose Worker is new but whose database is not migrated answers
+   `database_update_needed`. The switch shows the generic "interrupted ... retry" text; the edit form
+   handles this code with update guidance. Retrying cannot work. (Probe used a mocked error; the
+   handler ignores the code.)
+4. The error stays on screen after moving to another website's page.
+
+### F3 (low): switching project during a save breaks the new project's website list
+
+Reproduce: delay the PATCH by 2.5 s, click **Turn on state counts**, switch project in the header
+before it returns. The second project's site is listed at first; when the save returns, the list goes
+empty. Cause: `setCount` calls the `refreshWebsites` captured for the old project. With no delay it did
+not happen. The same pattern already exists for "Enable website"; the new one-click switches make it
+easier to hit. No data is changed wrongly.
+
+### F4 (low): confirmation and error are off screen
+
+The switches sit low on the page, while the confirmation and error appear at the top. At 1280x720 both
+were outside the viewport after a click. They are live regions, and the button label and card text do
+change on success. On failure a sighted user may see nothing change.
+
+### F5 (low, from code reading, not reproduced): contradictory pixel text without an endpoint
+
+If `pixelEnabled` is true but the Worker URL is unknown (setup state not loaded), the card says "Off.
+Switch it on ..." next to **Turn off the pixel**.
+
+### F6 (low): test gaps
+
+No browser test covers the new switches in their on or off state: the console mock has no
+`regionsEnabled` or `pixelEnabled`, so the e2e axe checks see only the old-backend text. No unit test
+covers a failed switch, a double click, or the analyst view of these two buttons.
+
+## Not verified
+
+- Screen reader behaviour and announcements (only DOM roles and live regions were inspected).
+- Browsers other than Chromium.
+- A real Worker or D1 backend, a real backend update, and npm publishing.
+- Deployment validation. The v0.22.0 known limits were not re-tested.

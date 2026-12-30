@@ -797,6 +797,33 @@ describe('excluding your own visits', () => {
     expect(await screen.findByRole('button', { name: 'Turn off the pixel' })).toBeTruthy();
   });
 
+  it('keeps focus on a switch while saving, ignores a repeat, and drops an old confirmation', async () => {
+    sites.p1 = [{ ...excludedSite(), regionsEnabled: false }, blog];
+    let release: () => void = () => undefined;
+    api.updateWebsite.mockImplementationOnce(
+      () => new Promise((resolve) => (release = () => resolve(sites.p1![0])))
+    );
+    go('manage/websites/s1');
+    const user = userEvent.setup();
+    render(<App />);
+    const button = await screen.findByRole('button', { name: 'Turn on state counts' });
+    button.focus();
+    await user.keyboard('{Enter}');
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    await user.keyboard('{Enter}');
+    expect(api.updateWebsite).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(button);
+    release();
+    expect(await screen.findByText(/State counts turned on/)).toBeTruthy();
+    await waitFor(() => expect(button.getAttribute('aria-disabled')).toBeNull());
+    expect(document.activeElement).toBe(button);
+
+    api.updateWebsite.mockRejectedValueOnce(new Error('offline'));
+    await user.keyboard('{Enter}');
+    expect(await screen.findByText(/The operation was interrupted/)).toBeTruthy();
+    expect(screen.queryByText(/State counts turned on/)).toBeNull();
+  });
+
   it('says how to update a backend that cannot count states', async () => {
     sites.p1 = [excludedSite(), blog];
     go('manage/websites/s1');

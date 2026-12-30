@@ -125,8 +125,11 @@ function CountSwitch({
     <ActionButton
       capability="edit-website"
       className={on ? 'secondary' : 'primary'}
-      disabled={busy}
-      onClick={() => onChange(!on)}
+      // Stays focusable while saving: a disabled button would drop keyboard focus.
+      aria-disabled={busy || undefined}
+      onClick={() => {
+        if (!busy) onChange(!on);
+      }}
     >
       {on ? `Turn off ${what}` : `Turn on ${what}`}
     </ActionButton>
@@ -208,7 +211,9 @@ function PixelPanel({
     : undefined;
   return (
     <>
-      {website.pixelEnabled && url ? (
+      {website.pixelEnabled && !url ? (
+        <p>On. The image line appears once the backend address is known.</p>
+      ) : website.pixelEnabled ? (
         <>
           <p>
             On. Add this to a README. Change <code>path</code> for each page, so views are told
@@ -256,6 +261,9 @@ function WebsiteHub({ website, params }: { website: Website; params?: RouteParam
   const [error, setError] = useState('');
   const { projectId, project } = scope;
   const workerUrl = setup.state?.connection.workerUrl;
+
+  // An error belongs to the website it happened on.
+  useEffect(() => setError(''), [website.id]);
 
   useEffect(() => {
     setStatus(undefined);
@@ -317,6 +325,8 @@ function WebsiteHub({ website, params }: { website: Website; params?: RouteParam
 
   const setCount = (field: 'regionsEnabled' | 'pixelEnabled', on: boolean, what: string) =>
     run(async () => {
+      // An earlier confirmation must not sit beside a new failure.
+      flash.dismiss();
       await updateWebsite(projectId, website.id, { [field]: on });
       flash.show(`${what} turned ${on ? 'on' : 'off'} for ${website.name}.`);
       await scope.refreshWebsites();
