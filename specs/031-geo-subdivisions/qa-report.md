@@ -355,3 +355,41 @@ used.
 4. **Deployment validation:** release without having seen `cf.regionCode` on a deployed Worker, or
    check one first. This is still not validated, as are a real `deploy --update`, `release.yml` and
    npm publishing. A check would also show which codes arrive for Ireland.
+
+## Final check of commit 75980d4
+
+The same separate QA agent re-checked N1-N4 and the stale specification lines only, and changed only
+this report.
+
+- **Date:** 2026-12-30
+- **Commit tested:** `75980d460bc0df92244546e58be41f3efca93c60`
+
+### Recommendation: GO, subject to the release owner's decisions below
+
+No blocking defect remains. The release owner makes the decision.
+
+**Results:** frozen install, format, lint, validate (225 files, 2249 passed, 2 skipped), build,
+browser SDK build, coverage (lines 96.91%, branches **90.12%**), both audits, package build and check,
+and docs build all passed. The browser tests (admin and docs) were **not** re-run on this commit; they
+passed on `e7e6fe8`, and since then the only product code change is the data in
+`place-overrides.ts`.
+
+| Item             | Status                | Evidence                                                                                                                                             |
+| ---------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| N1 Irish names   | Fixed                 | `C` Connacht, `L` Leinster, `M` Munster, `U` Ulster. A test covers `L` and `C`.                                                                      |
+| N2 marker points | Fixed                 | Liguria and New Taipei points now fall inside those areas.                                                                                           |
+| N3 release notes | Fixed                 | The gap is described with the Czech example; download size 3.2 MB matches the package (3,203,071 bytes).                                             |
+| N4 test          | Fixed for the Worker  | A new test makes the `region_daily` insert fail and expects the event to be accepted. There is still no browser test for the feature.                |
+| Stale spec lines | Fixed                 | The scenarios and SC-003 now describe the built design. FR-008 and SC-001 still speak of selecting a country, while the page lists all. No `tasks.md`. |
+
+**One new low finding, not blocking:** the Ulster marker (`IE-U`, `-7.6, 54.6`) falls in Omagh,
+Northern Ireland, outside Ireland. A point in Donegal, such as `-7.9, 54.9`, would avoid that. It does
+not affect names or counts.
+
+### Still for the release owner
+
+1. **M5:** accept the zoomable map's accessibility gap (countries not keyboard focusable, no legend,
+   no value read-out) with an approved, time-bounded, tracked deferral, or require a fix.
+2. **H1 remainder:** accept that some codes show raw, as the release notes now say.
+3. **Deployment validation:** `cf.regionCode` on a deployed Worker, `deploy --update` against a real
+   backend, `release.yml` and npm publishing remain unvalidated. Release without them, or check first.

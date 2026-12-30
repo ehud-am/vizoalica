@@ -67,7 +67,7 @@ const ROWS: Record<string, ReadonlyArray<readonly [string, string, number, numbe
     ['C', 'Connacht', -9.0, 53.8],
     ['L', 'Leinster', -7.0, 53.0],
     ['M', 'Munster', -8.6, 52.4],
-    ['U', 'Ulster', -7.6, 54.6]
+    ['U', 'Ulster', -7.9, 54.9]
   ],
   NO: [
     ['46', 'Vestland', 6.1, 60.9],
