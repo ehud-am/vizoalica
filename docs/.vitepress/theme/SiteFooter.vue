@@ -15,7 +15,7 @@ import { withBase } from 'vitepress';
       <span aria-hidden="true"> · </span>
       <a href="https://www.npmjs.com/package/vizoalica">npm</a>
       <span aria-hidden="true"> · </span>
-      <a :href="withBase('/releases/v0.22.0')">Changelog</a>
+      <a :href="withBase('/releases/v0.22.1')">Changelog</a>
     </p>
   </footer>
 </template>

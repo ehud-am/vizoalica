@@ -12,8 +12,9 @@ It is **off by default** and switched on **per website**.
 
 ## Set it up
 
-1. In the console, open the website → **Edit** → **Count views from pages that cannot run scripts (pixel)**,
-   and save. (Update the backend first with `vizoalica deploy <name> --update`; this release adds one database
+1. In the console, open the website → **No-script pixel** → **Turn on the pixel**. The edit form has the same
+   setting, **Count views from pages that cannot run scripts (pixel)**.
+   (Update the backend first with `vizoalica deploy <name> --update`; this release adds one database
    column.)
 2. On the website's page, **No-script pixel** shows the line to paste. It is a Markdown image:
 

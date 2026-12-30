@@ -4,6 +4,16 @@ All notable changes to Vizoalica are documented in this file.
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-12-30
+
+### Added
+
+- The website page shows whether states and provinces are counted, with a one-click switch.
+
+### Changed
+
+- The no-script pixel switches on and off with one click on the website page.
+
 ## [0.22.0] - 2026-12-30
 
 ### Added
