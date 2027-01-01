@@ -27,6 +27,7 @@ import type { PurgeSummary } from '../storage/purge-deleted.js';
 import { resolvePrincipal } from '../auth/principal.js';
 import { generateAccessKey } from '../auth/access-keys.js';
 import { shouldAuditDenial, type DenialAuditGate } from './denial-audit.js';
+import type { RawEventFilter, RawEventsResult } from '../storage/raw-events.js';
 import {
   AnalyticsRangeError,
   parseAnalyticsRange
@@ -43,7 +44,17 @@ export type BackendInfo = {
   health: { database: 'ok' | 'unavailable'; storage: 'ok' | 'unavailable' };
 };
 
+export type RawEventsReader = (options: {
+  projectId: string;
+  sourceId?: string;
+  startUtc: string;
+  endUtc: string;
+  filter: RawEventFilter;
+  limit: number;
+}) => Promise<RawEventsResult>;
+
 type Dependencies = {
+  readRawEvents?: RawEventsReader;
   repositories: AdminRepository;
   adminSecret: string;
   purgeDeleted?: (dryRun: boolean) => Promise<PurgeSummary>;
@@ -183,6 +194,35 @@ function customEventsFilters(url: URL): CustomEventsFilters | undefined {
     filters[name] = value;
   }
   return filters;
+}
+
+const RAW_EVENT_TYPES = ['page_view', 'custom_event', 'action'] as const;
+const RAW_EVENT_LIMIT = 100;
+
+/** Exact-match filters of a raw event drill-down; undefined when any value is malformed. */
+function rawEventFilter(url: URL): RawEventFilter | undefined {
+  const filter: RawEventFilter = {};
+  for (const [name, limit] of [
+    ['page', 1024],
+    ['name', 80],
+    ['referrer', 256],
+    ['source', 64],
+    ['medium', 64],
+    ['campaign', 64],
+    ['id', 128]
+  ] as const) {
+    const value = url.searchParams.get(name);
+    if (value === null) continue;
+    if (!value || value.length > limit || CONTROL_CHARACTERS.test(value)) return undefined;
+    filter[name] = value;
+  }
+  const type = url.searchParams.get('type');
+  if (type !== null) {
+    if (!(RAW_EVENT_TYPES as readonly string[]).includes(type)) return undefined;
+    filter.type = type as RawEventFilter['type'] & string;
+  }
+  if (url.searchParams.get('rage') === '1') filter.rage = true;
+  return filter;
 }
 
 /** Exact-match filters of the campaigns report: the cleaned labels are at most 64 characters. */
@@ -621,6 +661,47 @@ export async function handleAdminRequest(
     return report
       ? Response.json(report, { headers: { 'cache-control': 'no-store' } })
       : notFound();
+  }
+  const rawEventsMatch = /^\/v1\/admin\/projects\/([^/]+)\/analytics\/raw-events$/.exec(
+    url.pathname
+  );
+  if (rawEventsMatch && request.method === 'GET') {
+    if (principal.role !== 'admin' && !projectInScope(principal.scope, rawEventsMatch[1]!))
+      return notFound();
+    let range;
+    try {
+      range = parseAnalyticsRange(url.searchParams.get('start'), url.searchParams.get('end'));
+    } catch (error) {
+      if (error instanceof AnalyticsRangeError)
+        return Response.json(
+          { error: error.code, field: error.field, message: error.message },
+          { status: 400 }
+        );
+      return invalid();
+    }
+    const filter = rawEventFilter(url);
+    if (!filter) return invalid();
+    if (
+      principal.role !== 'admin' &&
+      principal.scope.sourceId !== null &&
+      url.searchParams.get('source_id') &&
+      url.searchParams.get('source_id') !== principal.scope.sourceId
+    )
+      return notFound();
+    const sourceId =
+      principal.role !== 'admin' && principal.scope.sourceId !== null
+        ? principal.scope.sourceId
+        : (url.searchParams.get('source_id') ?? undefined);
+    if (!dependencies.readRawEvents) return notFound();
+    const result = await dependencies.readRawEvents({
+      projectId: rawEventsMatch[1]!,
+      ...(sourceId ? { sourceId } : {}),
+      startUtc: range.startUtc,
+      endUtc: range.endUtc,
+      filter,
+      limit: filter.id ? 1 : RAW_EVENT_LIMIT
+    });
+    return Response.json(result, { headers: { 'cache-control': 'no-store' } });
   }
   const campaignsMatch = /^\/v1\/admin\/projects\/([^/]+)\/analytics\/campaigns$/.exec(
     url.pathname

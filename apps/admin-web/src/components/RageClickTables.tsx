@@ -70,7 +70,18 @@ export function RageRowsTable({
                   <span className="muted">({row.kind})</span>
                 </th>
                 <td>{row.page}</td>
-                <td className="numeric">{formatNumber(row.count)}</td>
+                <td className="numeric">
+                  <a
+                    href={hrefFor('analytics/event-list', undefined, {
+                      type: 'action',
+                      page: row.page,
+                      name: row.action,
+                      rage: '1'
+                    })}
+                  >
+                    {formatNumber(row.count)}
+                  </a>
+                </td>
                 <td className="numeric">{formatNumber(row.clicks)}</td>
                 <td className="numeric">{burstRate(row.count, row.clicks)}</td>
               </tr>

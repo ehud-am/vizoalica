@@ -1,6 +1,7 @@
 import { DistributionBars } from '../components/DistributionBars.js';
 import { RankedList } from '../components/RankedList.js';
 import { AnalyticsView } from './AnalyticsView.js';
+import { eventListHref } from './RawEventsPages.js';
 import { usePageLabels } from './usePageLabels.js';
 
 export function PagesPage() {
@@ -15,6 +16,7 @@ export function PagesPage() {
             countLabel="Page views"
             describe={describePage}
             goalKind="page"
+            drillTo={(label) => eventListHref({ type: 'page_view', page: label })}
           />
         </div>
       )}
@@ -31,6 +33,9 @@ export function SourcesPage() {
             title="Top sources"
             result={overview.rankings.referrers}
             countLabel="Page views"
+            drillTo={(label) =>
+              label === 'Other' ? undefined : eventListHref({ type: 'page_view', referrer: label })
+            }
           />
         </div>
       )}

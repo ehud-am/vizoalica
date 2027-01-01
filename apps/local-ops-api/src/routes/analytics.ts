@@ -337,3 +337,70 @@ export async function analyticsRegions(
   if (!response.ok) throw new Error('unavailable');
   return (await response.json()) as RegionsReport;
 }
+
+export interface RawEventsFilterInput {
+  type?: string;
+  page?: string;
+  name?: string;
+  referrer?: string;
+  source?: string;
+  medium?: string;
+  campaign?: string;
+  rage?: string;
+  id?: string;
+}
+
+export interface RawEventsResult {
+  events: Array<Record<string, unknown>>;
+  hasMore: boolean;
+  partial: boolean;
+}
+
+/** The events behind a report row, read from the Worker's raw batches; see the Worker route. */
+export async function analyticsRawEvents(
+  client: WorkerClient,
+  projectId: string,
+  sourceId: string | undefined,
+  startUtc: string,
+  endUtc: string,
+  filters: RawEventsFilterInput = {}
+): Promise<RawEventsResult> {
+  if (!isSafeId(projectId) || (sourceId !== undefined && !isSafeId(sourceId)))
+    throw new Error('invalid_request');
+  const range = parseAnalyticsRange(startUtc, endUtc);
+  const query = new URLSearchParams({ start: range.startUtc, end: range.endUtc });
+  if (sourceId) query.set('source_id', sourceId);
+  for (const name of [
+    'type',
+    'page',
+    'name',
+    'referrer',
+    'source',
+    'medium',
+    'campaign',
+    'rage',
+    'id'
+  ] as const) {
+    const value = filters[name];
+    if (!value) continue;
+    if (value.length > 1024 || CONTROL_CHARACTERS.test(value)) throw new Error('invalid_request');
+    query.set(name, value);
+  }
+  const response = await client.request(
+    `/v1/admin/projects/${encodeURIComponent(projectId)}/analytics/raw-events?${query.toString()}`
+  );
+  if (response.status === 401 || response.status === 403) throw new Error('unauthorized');
+  if (response.status === 404) throw new Error('not_found');
+  if (response.status === 400) {
+    const body = (await response.json().catch(() => undefined)) as
+      { error?: unknown; field?: unknown; message?: unknown } | undefined;
+    if (body?.error === 'invalid_range')
+      throw new AnalyticsRangeError(
+        body.field === 'start' ? 'start' : 'end',
+        typeof body.message === 'string' ? body.message : 'Invalid time range.'
+      );
+    throw new Error('invalid_request');
+  }
+  if (!response.ok) throw new Error('unavailable');
+  return (await response.json()) as RawEventsResult;
+}

@@ -4,6 +4,14 @@ All notable changes to Vizoalica are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Drill-down from report counts to events (#147). A count on Pages, Sources, Events, Actions, Campaigns and
+  Rage clicks opens a table of the events behind it, and each event opens a page with every stored field.
+  Reads the raw event batches in R2 through a new read-only Worker route; no migration. Only events still in R2
+  (7-day lifecycle [likely]) can be opened; Geography and Technology cannot, because country and browser are not
+  stored on the raw event.
+
 ## [0.22.2] - 2026-12-30
 
 ### Changed

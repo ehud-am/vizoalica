@@ -52,7 +52,17 @@ export function EventsTable({
                   <a href={eventsHref({ ...selection, event: entry.event })}>{entry.event}</a>
                   <SetGoalLink kind="event" target={entry.event} />
                 </th>
-                <td className="numeric">{formatNumber(entry.count)}</td>
+                <td className="numeric">
+                  <a
+                    href={hrefFor('analytics/event-list', undefined, {
+                      type: 'custom_event',
+                      name: entry.event,
+                      ...(selection.page ? { page: selection.page } : {})
+                    })}
+                  >
+                    {formatNumber(entry.count)}
+                  </a>
+                </td>
                 <td className="numeric">{formatNumber(entry.visitors)}</td>
                 <td className="numeric">{formatNumber(entry.pages)}</td>
               </tr>
@@ -110,7 +120,17 @@ export function EventPagesTable({
                   <th scope="row" className="page-cell">
                     <a href={eventsHref({ ...selection, page: entry.page })}>{entry.page}</a>
                   </th>
-                  <td className="numeric">{formatNumber(entry.count)}</td>
+                  <td className="numeric">
+                    <a
+                      href={hrefFor('analytics/event-list', undefined, {
+                        type: 'custom_event',
+                        page: entry.page,
+                        ...(selection.event ? { name: selection.event } : {})
+                      })}
+                    >
+                      {formatNumber(entry.count)}
+                    </a>
+                  </td>
                   <td className="numeric">{formatNumber(entry.visitors)}</td>
                 </tr>
               ))}

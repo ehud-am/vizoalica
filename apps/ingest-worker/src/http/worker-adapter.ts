@@ -2,7 +2,7 @@ import { eventsBatchResponseForBody } from '../../../ingest-api/src/http/events.
 import { healthResponse } from '../../../ingest-api/src/http/health.js';
 import type { PipelineDependencies } from '../../../ingest-api/src/ingestion/pipeline.js';
 import type { AdminRepository } from '../../../ingest-api/src/storage/repositories.js';
-import { handleAdminRequest, type BackendInfo } from './admin-adapter.js';
+import { handleAdminRequest, type BackendInfo, type RawEventsReader } from './admin-adapter.js';
 import type { PurgeSummary } from '../storage/purge-deleted.js';
 import { classifyRequest } from '../analytics/classifier.js';
 import type { RateLimiter } from '../env.js';
@@ -106,6 +106,7 @@ export async function handleWorkerRequest(
     adminRepositories?: AdminRepository;
     purgeDeleted?: (dryRun: boolean) => Promise<PurgeSummary>;
     backendInfo?: () => Promise<BackendInfo>;
+    readRawEvents?: RawEventsReader;
     rateLimiter?: RateLimiter;
     visitorSalts?: DailySaltStore;
     pixelMaxPaths?: number;
@@ -152,6 +153,7 @@ export async function handleWorkerRequest(
       repositories: dependencies.adminRepositories,
       ...(dependencies.purgeDeleted ? { purgeDeleted: dependencies.purgeDeleted } : {}),
       ...(dependencies.backendInfo ? { backendInfo: dependencies.backendInfo } : {}),
+      ...(dependencies.readRawEvents ? { readRawEvents: dependencies.readRawEvents } : {}),
       ...(dependencies.pixelMaxPaths ? { pixelMaxPaths: dependencies.pixelMaxPaths } : {})
     });
     if (adminResponse) return adminResponse;

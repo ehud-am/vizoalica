@@ -30,6 +30,7 @@ const api = vi.hoisted(() => ({
   getAnalyticsCustomEvents: vi.fn(),
   getAnalyticsCampaigns: vi.fn(),
   getAnalyticsRageClicks: vi.fn(),
+  getAnalyticsRawEvents: vi.fn(),
   getGoalsReport: vi.fn(),
   getFunnelsReport: vi.fn()
 }));
@@ -71,6 +72,25 @@ beforeEach(() => {
   api.getAnalyticsCustomEvents.mockResolvedValue(makeCustomEventsReport());
   api.getAnalyticsCampaigns.mockResolvedValue(makeCampaignsReport());
   api.getAnalyticsRageClicks.mockResolvedValue(makeRageClicksReport());
+  api.getAnalyticsRawEvents.mockResolvedValue({
+    events: [
+      {
+        projectId: 'p1',
+        sourceId: 's1',
+        trustLevel: 'origin-checked',
+        consentState: 'unknown',
+        receivedAt: '2026-01-01T00:00:00.000Z',
+        event: {
+          id: 'e1',
+          type: 'com.vizoalica.page_view.v1',
+          time: '2026-01-01T00:00:00.000Z',
+          data: { page: { url_path: '/' } }
+        }
+      }
+    ],
+    hasMore: false,
+    partial: false
+  });
   api.getAnalyticsOverview.mockResolvedValue(
     makeOverview({
       totals: { pageViews: 10, uniqueUsers: 4 },
@@ -122,7 +142,8 @@ describe('view and manage separation', () => {
             api.getAnalyticsActions.mock.calls.length +
             api.getAnalyticsCustomEvents.mock.calls.length +
             api.getAnalyticsCampaigns.mock.calls.length +
-            api.getAnalyticsRageClicks.mock.calls.length
+            api.getAnalyticsRageClicks.mock.calls.length +
+            api.getAnalyticsRawEvents.mock.calls.length
         ).toBeGreaterThan(0)
       );
       await waitFor(() =>

@@ -23,6 +23,8 @@ export interface R2Bucket {
     limit?: number;
     cursor?: string;
   }): Promise<{ objects: Array<{ key: string }>; truncated: boolean; cursor?: string }>;
+  /** Present on a real bucket; optional so test doubles need not implement it. */
+  get?(key: string): Promise<{ text(): Promise<string> } | null>;
   delete(keys: string | string[]): Promise<void>;
 }
 

@@ -7,6 +7,7 @@ import { D1Repositories } from './storage/d1-repositories.js';
 import { purgeDeleted } from './storage/purge-deleted.js';
 import { R2EventBatchRepository } from './storage/r2-event-batches.js';
 import { handleWorkerRequest } from './http/worker-adapter.js';
+import { readRawEvents } from './storage/raw-events.js';
 import { readHealth, readSchemaVersion } from './schema-version.js';
 import { workerVersion } from './version.js';
 
@@ -86,6 +87,14 @@ export default {
           schema: await readSchemaVersion(env.VIZOALICA_DB),
           health: await readHealth(env.VIZOALICA_DB, env.VIZOALICA_EVENTS)
         }),
+        readRawEvents: (options) =>
+          readRawEvents(
+            {
+              list: (listOptions) => env.VIZOALICA_EVENTS.list(listOptions),
+              get: async (key) => (await env.VIZOALICA_EVENTS.get?.(key)) ?? null
+            },
+            options
+          ),
         visitorSalts: configuration,
         ...(config.pixelMaxPaths ? { pixelMaxPaths: config.pixelMaxPaths } : {}),
         ...(env.VIZOALICA_INGEST_LIMITER ? { rateLimiter: env.VIZOALICA_INGEST_LIMITER } : {})

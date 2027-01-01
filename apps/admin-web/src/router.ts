@@ -53,6 +53,25 @@ export const ROUTES = define([
     range: true
   },
   {
+    path: 'analytics/event-list',
+    area: 'analytics',
+    label: 'Event list',
+    // Reached by clicking a count in a report, not from the sidebar.
+    nav: false,
+    parent: 'analytics/events',
+    scope: 'project-website',
+    range: true
+  },
+  {
+    path: 'analytics/event-detail',
+    area: 'analytics',
+    label: 'Event',
+    nav: false,
+    parent: 'analytics/events',
+    scope: 'project-website',
+    range: true
+  },
+  {
     path: 'analytics/rage-clicks',
     area: 'analytics',
     label: 'Rage clicks',
@@ -242,6 +261,12 @@ export interface RouteParams {
   /** The goal form of a website opens with this kind and target filled in. */
   goalKind?: string;
   goalTarget?: string;
+  /** Event list and detail: what the listed raw events are narrowed to. */
+  type?: string;
+  name?: string;
+  referrer?: string;
+  rage?: string;
+  id?: string;
 }
 // The Worker refuses longer values, so an address carrying one is treated as carrying none.
 const PARAM_LIMITS = {
@@ -252,12 +277,28 @@ const PARAM_LIMITS = {
   medium: 64,
   campaign: 64,
   goalKind: 8,
-  goalTarget: 1024
+  goalTarget: 1024,
+  type: 16,
+  name: 80,
+  referrer: 256,
+  rage: 1,
+  id: 128
 } as const;
 const PARAM_NAMES: Partial<Record<RoutePath, readonly (keyof RouteParams)[]>> = {
   'analytics/actions': ['page', 'action'],
   'analytics/events': ['page', 'event'],
   'analytics/campaigns': ['source', 'medium', 'campaign'],
+  'analytics/event-list': [
+    'type',
+    'page',
+    'name',
+    'referrer',
+    'source',
+    'medium',
+    'campaign',
+    'rage'
+  ],
+  'analytics/event-detail': ['id'],
   'manage/websites/:id': ['goalKind', 'goalTarget']
 };
 
@@ -350,7 +391,12 @@ export function hrefFor(path: RoutePath, websiteId?: string, params?: RouteParam
     params?.medium ? `medium=${encode(params.medium)}` : '',
     params?.campaign ? `campaign=${encode(params.campaign)}` : '',
     params?.goalKind ? `goalKind=${encode(params.goalKind)}` : '',
-    params?.goalTarget ? `goalTarget=${encode(params.goalTarget)}` : ''
+    params?.goalTarget ? `goalTarget=${encode(params.goalTarget)}` : '',
+    params?.type ? `type=${encode(params.type)}` : '',
+    params?.name ? `name=${encode(params.name)}` : '',
+    params?.referrer ? `referrer=${encode(params.referrer)}` : '',
+    params?.rage ? `rage=${encode(params.rage)}` : '',
+    params?.id ? `id=${encode(params.id)}` : ''
   ].filter(Boolean);
   return query.length ? `${base}?${query.join('&')}` : base;
 }
@@ -372,7 +418,12 @@ export function useRoute(): Route {
         current.params?.event === next.params?.event &&
         current.params?.source === next.params?.source &&
         current.params?.medium === next.params?.medium &&
-        current.params?.campaign === next.params?.campaign
+        current.params?.campaign === next.params?.campaign &&
+        current.params?.type === next.params?.type &&
+        current.params?.name === next.params?.name &&
+        current.params?.referrer === next.params?.referrer &&
+        current.params?.rage === next.params?.rage &&
+        current.params?.id === next.params?.id
           ? current
           : next
       );
