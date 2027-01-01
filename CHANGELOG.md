@@ -4,6 +4,8 @@ All notable changes to Vizoalica are documented in this file.
 
 ## [Unreleased]
 
+## [0.23.0] - 2027-01-01
+
 ### Added
 
 - Drill-down from report counts to events (#147). A count on Pages, Sources, Events, Actions, Campaigns, Rage
