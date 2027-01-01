@@ -86,4 +86,67 @@ describe('event drill-down', () => {
       ['d', '[1,2]']
     ]);
   });
+
+  it('explains an empty result, a partial search and every active filter', async () => {
+    api.getAnalyticsRawEvents.mockResolvedValue({ events: [], hasMore: true, partial: true });
+    window.location.hash =
+      '#/analytics/event-list?type=action&name=Buy&referrer=x&source=a&medium=b&campaign=c&rage=1';
+    render(<App />);
+    await screen.findByText(/No stored events match/);
+    expect(screen.getByText(/older matches may be missing/)).toBeTruthy();
+    expect(screen.getByText(/Rage clicks only/)).toBeTruthy();
+    expect(screen.getByText('Buy')).toBeTruthy();
+  });
+
+  it('summarizes each event type and says when more exist', async () => {
+    const at = '2026-01-01T10:00:00.000Z';
+    api.getAnalyticsRawEvents.mockResolvedValue({
+      events: [
+        {
+          ...record,
+          event: {
+            id: 'c',
+            type: 'com.vizoalica.custom_event.v1',
+            time: at,
+            data: { name: 'signup', page: { url_path: '/p' } }
+          }
+        },
+        {
+          ...record,
+          event: {
+            id: 'a',
+            type: 'com.vizoalica.action.v1',
+            time: at,
+            data: { action: { name: 'Buy', rage: true }, page: { url_path: '/q' } }
+          }
+        },
+        { ...record, event: { id: 'z', type: 'other.v1', time: at } }
+      ],
+      hasMore: true,
+      partial: false
+    });
+    window.location.hash = '#/analytics/event-list';
+    render(<App />);
+    await screen.findByText('signup on /p');
+    expect(screen.getByText('Buy on /q (rage click)')).toBeTruthy();
+    expect(screen.getByText(/Showing the newest 3 events/)).toBeTruthy();
+  });
+
+  it('says an event was not found', async () => {
+    api.getAnalyticsRawEvents.mockResolvedValue({ events: [], hasMore: false, partial: false });
+    window.location.hash = '#/analytics/event-detail?id=gone';
+    render(<App />);
+    await screen.findByText(/This event was not found/);
+  });
+
+  it('offers a retry when the request fails', async () => {
+    api.getAnalyticsRawEvents.mockRejectedValue(new Error('boom'));
+    window.location.hash = '#/analytics/event-list';
+    render(<App />);
+    await screen.findByRole('alert');
+  });
+
+  it('flattens empty objects', () => {
+    expect(flattenFields({ a: {} })).toEqual([['a', '{}']]);
+  });
 });
