@@ -21,6 +21,7 @@ import { RageClicksPage } from './analytics/RageClicksPage.js';
 import { FunnelsPage } from './analytics/FunnelsPage.js';
 import { GoalsPage } from './analytics/GoalsPage.js';
 import { EventsPage } from './analytics/EventsPage.js';
+import { EventDetailPage, EventListPage } from './analytics/RawEventsPages.js';
 import { AnalyticsProvider } from './analytics/AnalyticsProvider.js';
 import { GeographyPage } from './analytics/GeographyPage.js';
 import {
@@ -161,6 +162,10 @@ function Console({ route }: { route: Route }) {
               <ActionsPage />
             ) : route.path === 'analytics/events' ? (
               <EventsPage />
+            ) : route.path === 'analytics/event-list' ? (
+              <EventListPage />
+            ) : route.path === 'analytics/event-detail' ? (
+              <EventDetailPage />
             ) : route.path === 'analytics/campaigns' ? (
               <CampaignsPage />
             ) : route.path === 'analytics/rage-clicks' ? (

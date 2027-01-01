@@ -2,6 +2,7 @@ import type { TokenClaims } from '@vizoalica/event-contracts';
 import { validateTokenConstraints } from '../auth/token-constraints.js';
 import { authorizeSource } from '../auth/source-authorizer.js';
 import { TokenVerifier, type TokenVerificationResult } from '../auth/token-verifier.js';
+import { storedEventContext } from '../domain/types.js';
 import type {
   IngestionDecision,
   Project,
@@ -183,7 +184,8 @@ export async function ingestBatch(
       vizoalicasource: source.id,
       vizoalicaauth: trustLevel
     },
-    receivedAt: request.now ?? new Date()
+    receivedAt: request.now ?? new Date(),
+    ...(request.analyticsContext ? { context: storedEventContext(request.analyticsContext) } : {})
   }));
   await dependencies.repositories.saveAcceptedEvents(storedEvents);
   const analyticsContext = request.analyticsContext

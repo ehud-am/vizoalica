@@ -1,4 +1,5 @@
 import type { CloudEvent, PageViewData } from '@vizoalica/event-contracts';
+import { storedEventContext } from '../domain/types.js';
 import type { RequestAnalyticsContext, StoredEvent } from '../domain/types.js';
 import { authorizeSource } from '../auth/source-authorizer.js';
 import { evaluateQuota } from '../quotas/quota-policy.js';
@@ -122,7 +123,8 @@ export async function countPixelHit(
     trustLevel: 'pixel',
     consentState: 'unknown',
     event: item,
-    receivedAt: now
+    receivedAt: now,
+    ...(request.analyticsContext ? { context: storedEventContext(request.analyticsContext) } : {})
   }));
   await repositories.saveAcceptedEvents(stored);
   await repositories.recordDashboardRollups?.(stored, request.analyticsContext);

@@ -27,6 +27,7 @@ import {
   analyticsRegions,
   analyticsGoals,
   analyticsCustomEvents,
+  analyticsRawEvents,
   analyticsOverview
 } from './routes/analytics.js';
 import { AnalyticsRangeError } from '../../ingest-api/src/analytics/range.js';
@@ -298,6 +299,43 @@ export function createLocalServer(options: ServerOptions) {
               ...(url.searchParams.get('event') ? { event: url.searchParams.get('event')! } : {}),
               ...(url.searchParams.get('page') ? { page: url.searchParams.get('page')! } : {})
             }
+          )
+        );
+      }
+      const rawEventsMatch = /^\/api\/projects\/([^/]+)\/analytics\/raw-events$/.exec(url.pathname);
+      if (request.method === 'GET' && rawEventsMatch) {
+        const filters: Record<string, string> = {};
+        for (const name of [
+          'type',
+          'page',
+          'name',
+          'referrer',
+          'source',
+          'medium',
+          'campaign',
+          'rage',
+          'country',
+          'region',
+          'browser',
+          'os',
+          'device',
+          'traffic',
+          'userAgent',
+          'id'
+        ]) {
+          const value = url.searchParams.get(name);
+          if (value) filters[name] = value;
+        }
+        return send(
+          response,
+          200,
+          await analyticsRawEvents(
+            client,
+            rawEventsMatch[1]!,
+            url.searchParams.get('source_id') ?? undefined,
+            url.searchParams.get('start') ?? '',
+            url.searchParams.get('end') ?? '',
+            filters
           )
         );
       }

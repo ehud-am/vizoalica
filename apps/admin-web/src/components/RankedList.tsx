@@ -21,7 +21,8 @@ export function RankedList({
   initialLimit = 10,
   showAll: forcedShowAll = false,
   moreLink,
-  goalKind
+  goalKind,
+  drillTo
 }: {
   title: string;
   result: RankedResult;
@@ -33,6 +34,8 @@ export function RankedList({
   moreLink?: { href: string; label: string };
   /** When set, each row links to a new goal of this kind for the row's value. */
   goalKind?: GoalKind;
+  /** When set, a row's count links to the events behind it. */
+  drillTo?: (label: string) => string | undefined;
 }) {
   const headingId = useId();
   const [expanded, setExpanded] = useState(false);
@@ -79,7 +82,18 @@ export function RankedList({
                           <span className="secondary-text website-name"> · {item.website}</span>
                         )}
                       </th>
-                      <td className="numeric">{formatNumber(item.count)}</td>
+                      <td className="numeric">
+                        {drillTo?.(item.label) ? (
+                          <a
+                            href={drillTo(item.label)}
+                            aria-label={`${formatNumber(item.count)}, show events for ${label.name}`}
+                          >
+                            {formatNumber(item.count)}
+                          </a>
+                        ) : (
+                          formatNumber(item.count)
+                        )}
+                      </td>
                       <td className="numeric">{formatShare(item.count, result.total)}</td>
                     </tr>
                   );

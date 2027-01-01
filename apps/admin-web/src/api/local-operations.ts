@@ -460,6 +460,69 @@ export const getAnalyticsCustomEvents = (
   );
 };
 
+export interface RawEvent {
+  projectId: string;
+  sourceId: string;
+  trustLevel: string;
+  consentState: string;
+  receivedAt: string;
+  /** The stored CloudEvent, exactly as the website sent it. */
+  event: {
+    id: string;
+    type: string;
+    time: string;
+    source?: string;
+    data?: Record<string, any>;
+    [key: string]: unknown;
+  };
+}
+
+export interface RawEventsResponse {
+  events: RawEvent[];
+  hasMore: boolean;
+  partial: boolean;
+}
+
+export type RawEventsFilters = Partial<
+  Record<
+    | 'type'
+    | 'page'
+    | 'name'
+    | 'referrer'
+    | 'source'
+    | 'medium'
+    | 'campaign'
+    | 'rage'
+    | 'country'
+    | 'region'
+    | 'browser'
+    | 'os'
+    | 'device'
+    | 'traffic'
+    | 'userAgent'
+    | 'id',
+    string
+  >
+>;
+
+/** The events behind a report count, newest first; see the Worker's raw-events route. */
+export const getAnalyticsRawEvents = (
+  projectId: string,
+  sourceId: string | undefined,
+  startUtc: string,
+  endUtc: string,
+  filters: RawEventsFilters = {},
+  signal?: AbortSignal
+) => {
+  const query = new URLSearchParams({ start: startUtc, end: endUtc });
+  if (sourceId) query.set('source_id', sourceId);
+  for (const [name, value] of Object.entries(filters)) if (value) query.set(name, value);
+  return request<RawEventsResponse>(
+    `/api/projects/${encodeURIComponent(projectId)}/analytics/raw-events?${query.toString()}`,
+    signal ? { signal } : undefined
+  );
+};
+
 export const getAnalyticsCampaigns = (
   projectId: string,
   sourceId: string | undefined,

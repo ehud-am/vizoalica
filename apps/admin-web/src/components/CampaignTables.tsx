@@ -124,7 +124,18 @@ export function CampaignRowsTable({
                 <th scope="row">{link('source', row.source)}</th>
                 <td>{link('medium', row.medium)}</td>
                 <td>{link('campaign', row.campaign)}</td>
-                <td className="numeric">{formatNumber(row.count)}</td>
+                <td className="numeric">
+                  <a
+                    href={hrefFor('analytics/event-list', undefined, {
+                      type: 'page_view',
+                      ...(row.source ? { source: row.source } : {}),
+                      ...(row.medium ? { medium: row.medium } : {}),
+                      ...(row.campaign ? { campaign: row.campaign } : {})
+                    })}
+                  >
+                    {formatNumber(row.count)}
+                  </a>
+                </td>
                 <td className="numeric">{formatNumber(row.visitors)}</td>
               </tr>
             ))}

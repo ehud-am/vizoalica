@@ -61,7 +61,17 @@ export function ActionsTable({
                   )}
                 </td>
                 <td>{KIND_LABEL[row.kind]}</td>
-                <td className="numeric">{formatNumber(row.count)}</td>
+                <td className="numeric">
+                  <a
+                    href={hrefFor('analytics/event-list', undefined, {
+                      type: 'action',
+                      page: row.page,
+                      name: row.action
+                    })}
+                  >
+                    {formatNumber(row.count)}
+                  </a>
+                </td>
                 <td className="numeric">{formatNumber(row.visitors)}</td>
                 <td className="numeric">
                   {row.pageViews > 0 ? (

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { formatNumber, formatShare } from '../../format.js';
 import type { LocationData } from './locations.js';
 import { countryRowId } from './regions.js';
+import { eventListHref } from '../RawEventsPages.js';
 
 type SortKey = 'name' | 'count';
 
@@ -60,7 +61,18 @@ export function CountryTable({ data }: { data: LocationData }) {
                   {row.code && ' '}
                   {row.code && <span className="secondary-text">{row.code}</span>}
                 </th>
-                <td className="numeric">{formatNumber(row.count)}</td>
+                <td className="numeric">
+                  {row.code ? (
+                    <a
+                      href={eventListHref({ type: 'page_view', country: row.code })}
+                      aria-label={`${formatNumber(row.count)}, show events for ${row.name}`}
+                    >
+                      {formatNumber(row.count)}
+                    </a>
+                  ) : (
+                    formatNumber(row.count)
+                  )}
+                </td>
                 <td className="numeric">{formatShare(row.count, data.total)}</td>
               </tr>
             ))}

@@ -7,7 +7,7 @@ description: 'How often Vizoalica is released, what stability to expect from a 0
 
 Vizoalica is an open-source (MIT) hobby project, maintained in the open on [GitHub](https://github.com/ehud-am/vizoalica). It has no company behind it, no paid edition, and no service-level agreement.
 
-- **Version.** It is a 0.x release. Commands, options, and the console can still change between versions, and the [changelog](/releases/v0.22.2) lists every change. Anything that breaks existing use is called out there.
+- **Version.** It is a 0.x release. Commands, options, and the console can still change between versions, and the [changelog](/releases/v0.23.0) lists every change. Anything that breaks existing use is called out there.
 - **Releases.** Patch and minor versions ship as changes are ready, with no fixed schedule. Each release is published to [npm](https://www.npmjs.com/package/vizoalica) and as a [GitHub Release](https://github.com/ehud-am/vizoalica/releases).
 - **Updating.** `npm update -g vizoalica`, then `vizoalica deploy --update --all` for every backend. A release says when a backend update is needed. Your data and secrets are kept. See [database and Worker versions](/operations/schema-versions).
 - **Security.** Dependencies and code are scanned on every change, and advisories are fixed in the next release. Report a vulnerability as described in [SECURITY.md](https://github.com/ehud-am/vizoalica/blob/main/SECURITY.md).

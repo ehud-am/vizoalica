@@ -10,11 +10,14 @@ import { formatNumber, formatShare } from '../format.js';
 export function DistributionBars({
   title,
   result,
-  countLabel = 'Page views'
+  countLabel = 'Page views',
+  drillTo
 }: {
   title: string;
   result: DistributionResult;
   countLabel?: string;
+  /** When set, a row's count links to the events behind it. */
+  drillTo?: (label: string) => string | undefined;
 }) {
   const headingId = useId();
   const [table, setTable] = useState(false);
@@ -54,7 +57,13 @@ export function DistributionBars({
               {result.items.map((item) => (
                 <tr key={item.label}>
                   <th scope="row">{item.label}</th>
-                  <td className="numeric">{formatNumber(item.count)}</td>
+                  <td className="numeric">
+                    {drillTo?.(item.label) ? (
+                      <a href={drillTo(item.label)}>{formatNumber(item.count)}</a>
+                    ) : (
+                      formatNumber(item.count)
+                    )}
+                  </td>
                   <td className="numeric">{formatShare(item.count, result.total)}</td>
                 </tr>
               ))}
@@ -70,7 +79,12 @@ export function DistributionBars({
                 <span className="bar-fill" style={{ width: `${(item.count / max) * 100}%` }} />
               </span>
               <span className="bar-value">
-                {formatShare(item.count, result.total)} · {formatNumber(item.count)}
+                {formatShare(item.count, result.total)} ·{' '}
+                {drillTo?.(item.label) ? (
+                  <a href={drillTo(item.label)}>{formatNumber(item.count)}</a>
+                ) : (
+                  formatNumber(item.count)
+                )}
               </span>
             </li>
           ))}
