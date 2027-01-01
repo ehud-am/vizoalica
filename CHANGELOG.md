@@ -6,11 +6,17 @@ All notable changes to Vizoalica are documented in this file.
 
 ### Added
 
-- Drill-down from report counts to events (#147). A count on Pages, Sources, Events, Actions, Campaigns and
-  Rage clicks opens a table of the events behind it, and each event opens a page with every stored field.
-  Reads the raw event batches in R2 through a new read-only Worker route; no migration. Only events still in R2
-  (7-day lifecycle [likely]) can be opened; Geography and Technology cannot, because country and browser are not
-  stored on the raw event.
+- Drill-down from report counts to events (#147). A count on Pages, Sources, Events, Actions, Campaigns, Rage
+  clicks, Geography, Technology and Traffic quality opens a table of the events behind it, and each event opens a
+  page with every stored field. Reads the raw event batches in R2 through a new read-only Worker route; no migration.
+  Only events still in R2 (7-day lifecycle [likely]) can be opened.
+- Raw events now store the country, state or province, browser, operating system, device, traffic class and browser
+  version the Worker derived from the request (never a visitor identifier). Geography and Technology drill-downs list
+  events received after the backend is updated; earlier events have none of these values.
+
+### Fixed
+
+- The `deploy-cli` test for the OneCLI Node options no longer depends on the `NODE_OPTIONS` of the machine running it.
 
 ## [0.22.2] - 2026-12-30
 
