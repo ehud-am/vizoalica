@@ -202,4 +202,68 @@ describe('readRawEvents', () => {
     const result = await readRawEvents(b, { projectId: 'p1', ...range, filter: {}, limit: 10 });
     expect(result.partial).toBe(true);
   });
+
+  it('matches what the Worker derived from the request, and skips events stored without it', async () => {
+    const withContext = (id: string, context: Record<string, string>) => ({
+      ...record(id, '2027-01-01T10:00:00.000Z', PV, { page: { url_path: '/' } }),
+      context
+    });
+    const b = bucket({
+      'events/p1/s1/2027-01-01/ctx.json': [
+        withContext('de', {
+          country: 'DE',
+          region: 'BY',
+          browser: 'Chrome',
+          os: 'macOS',
+          device: 'desktop',
+          traffic: 'human',
+          userAgentFamily: 'Chrome 120'
+        }),
+        withContext('us', { country: 'US', browser: 'Safari' }),
+        record('old', '2027-01-01T10:00:00.000Z', PV, { page: { url_path: '/' } })
+      ]
+    });
+    const ids = async (filter: Parameters<typeof readRawEvents>[1]['filter']) =>
+      (await readRawEvents(b, { projectId: 'p1', ...range, filter, limit: 10 })).events.map(
+        (e) => e.event.id
+      );
+    expect(await ids({ country: 'DE' })).toEqual(['de']);
+    expect(await ids({ country: 'DE', region: 'BY' })).toEqual(['de']);
+    expect(await ids({ browser: 'Safari' })).toEqual(['us']);
+    expect(await ids({ os: 'macOS', device: 'desktop', traffic: 'human' })).toEqual(['de']);
+    expect(await ids({ userAgent: 'Chrome 120' })).toEqual(['de']);
+    expect(await ids({ country: 'FR' })).toEqual([]);
+  });
+
+  it('matches what the Worker derived from the request, and skips events stored without it', async () => {
+    const withContext = (id: string, context: Record<string, string>) => ({
+      ...record(id, '2027-01-01T10:00:00.000Z', PV, { page: { url_path: '/' } }),
+      context
+    });
+    const b = bucket({
+      'events/p1/s1/2027-01-01/ctx.json': [
+        withContext('de', {
+          country: 'DE',
+          region: 'BY',
+          browser: 'Chrome',
+          os: 'macOS',
+          device: 'desktop',
+          traffic: 'human',
+          userAgentFamily: 'Chrome 120'
+        }),
+        withContext('us', { country: 'US', browser: 'Safari' }),
+        record('old', '2027-01-01T10:00:00.000Z', PV, { page: { url_path: '/' } })
+      ]
+    });
+    const ids = async (filter: Parameters<typeof readRawEvents>[1]['filter']) =>
+      (await readRawEvents(b, { projectId: 'p1', ...range, filter, limit: 10 })).events.map(
+        (e) => e.event.id
+      );
+    expect(await ids({ country: 'DE' })).toEqual(['de']);
+    expect(await ids({ country: 'DE', region: 'BY' })).toEqual(['de']);
+    expect(await ids({ browser: 'Safari' })).toEqual(['us']);
+    expect(await ids({ os: 'macOS', device: 'desktop', traffic: 'human' })).toEqual(['de']);
+    expect(await ids({ userAgent: 'Chrome 120' })).toEqual(['de']);
+    expect(await ids({ country: 'FR' })).toEqual([]);
+  });
 });

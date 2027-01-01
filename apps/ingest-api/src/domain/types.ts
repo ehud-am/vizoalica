@@ -494,6 +494,29 @@ export interface StoredEvent {
   consentState: ConsentState;
   event: CloudEvent;
   receivedAt: Date;
+  /**
+   * What the Worker derived from the request (country, browser and so on), kept so the events
+   * behind a Geography or Technology count can be listed. Never holds a visitor identifier.
+   */
+  context?: StoredEventContext;
+}
+
+export type StoredEventContext = Pick<
+  RequestAnalyticsContext,
+  'country' | 'region' | 'browser' | 'os' | 'device' | 'traffic' | 'userAgentFamily'
+>;
+
+/** The part of a request context that is stored with the raw event. */
+export function storedEventContext(context: RequestAnalyticsContext): StoredEventContext {
+  return {
+    country: context.country,
+    ...(context.region ? { region: context.region } : {}),
+    browser: context.browser,
+    os: context.os,
+    device: context.device,
+    traffic: context.traffic,
+    userAgentFamily: context.userAgentFamily
+  };
 }
 
 export interface IngestionDecision {

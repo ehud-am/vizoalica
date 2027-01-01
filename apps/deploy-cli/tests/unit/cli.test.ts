@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   oneCliNodeOptions,
   SILENCE_ENV_PROXY_WARNING,
@@ -72,7 +72,10 @@ describe('operations CLI safety', () => {
 
   it('silences only the expected env-proxy warning under OneCLI, keeping any NODE_OPTIONS already set', () => {
     expect(SILENCE_ENV_PROXY_WARNING).toBe('--disable-warning=UNDICI-EHPA');
+    // An undefined argument falls back to the ambient NODE_OPTIONS, so clear it for this case.
+    vi.stubEnv('NODE_OPTIONS', undefined);
     expect(oneCliNodeOptions(undefined)).toBe('--disable-warning=UNDICI-EHPA');
+    vi.unstubAllEnvs();
     expect(oneCliNodeOptions('')).toBe('--disable-warning=UNDICI-EHPA');
     expect(oneCliNodeOptions('--max-old-space-size=512')).toBe(
       '--max-old-space-size=512 --disable-warning=UNDICI-EHPA'

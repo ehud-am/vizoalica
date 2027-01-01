@@ -485,7 +485,22 @@ export interface RawEventsResponse {
 
 export type RawEventsFilters = Partial<
   Record<
-    'type' | 'page' | 'name' | 'referrer' | 'source' | 'medium' | 'campaign' | 'rage' | 'id',
+    | 'type'
+    | 'page'
+    | 'name'
+    | 'referrer'
+    | 'source'
+    | 'medium'
+    | 'campaign'
+    | 'rage'
+    | 'country'
+    | 'region'
+    | 'browser'
+    | 'os'
+    | 'device'
+    | 'traffic'
+    | 'userAgent'
+    | 'id',
     string
   >
 >;

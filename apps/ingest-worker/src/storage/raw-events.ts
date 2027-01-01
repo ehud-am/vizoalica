@@ -15,6 +15,15 @@ export interface RawEventFilter {
   campaign?: string;
   /** Only the extra event sent when a burst of rapid clicks hits one control. */
   rage?: boolean;
+  /** What the Worker derived from the request; only set on events stored from this version on. */
+  country?: string;
+  region?: string;
+  browser?: string;
+  os?: string;
+  device?: string;
+  traffic?: string;
+  /** Browser with its major version, as the Technology report names it. */
+  userAgent?: string;
   /** One event, for the detail view. */
   id?: string;
 }
@@ -26,6 +35,8 @@ export interface RawEventRecord {
   consentState: string;
   receivedAt: string;
   event: Record<string, unknown> & { id: string; type: string; time: string };
+  /** Absent on events stored before this was collected. */
+  context?: Record<string, string>;
 }
 
 export interface RawEventsResult {
@@ -64,6 +75,18 @@ export function matchesRawEvent(record: RawEventRecord, filter: RawEventFilter):
     if (filter[key] !== undefined && data['campaign']?.[key] !== filter[key]) return false;
   }
   if (filter.rage && data['action']?.rage !== true) return false;
+  const context = record.context ?? {};
+  for (const [key, field] of [
+    ['country', 'country'],
+    ['region', 'region'],
+    ['browser', 'browser'],
+    ['os', 'os'],
+    ['device', 'device'],
+    ['traffic', 'traffic'],
+    ['userAgent', 'userAgentFamily']
+  ] as const) {
+    if (filter[key] !== undefined && context[field] !== filter[key]) return false;
+  }
   return true;
 }
 
@@ -140,7 +163,10 @@ export async function readRawEvents(
         trustLevel: String(item['trustLevel'] ?? ''),
         consentState: String(item['consentState'] ?? ''),
         receivedAt,
-        event: item['event']
+        event: item['event'],
+        ...(item['context'] && typeof item['context'] === 'object'
+          ? { context: item['context'] }
+          : {})
       };
       if (matchesRawEvent(record, filter)) matches.push(record);
     }

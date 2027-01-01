@@ -314,6 +314,13 @@ export function createLocalServer(options: ServerOptions) {
           'medium',
           'campaign',
           'rage',
+          'country',
+          'region',
+          'browser',
+          'os',
+          'device',
+          'traffic',
+          'userAgent',
           'id'
         ]) {
           const value = url.searchParams.get(name);

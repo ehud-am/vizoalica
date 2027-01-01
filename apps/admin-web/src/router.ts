@@ -266,6 +266,13 @@ export interface RouteParams {
   name?: string;
   referrer?: string;
   rage?: string;
+  country?: string;
+  region?: string;
+  browser?: string;
+  os?: string;
+  device?: string;
+  traffic?: string;
+  userAgent?: string;
   id?: string;
 }
 // The Worker refuses longer values, so an address carrying one is treated as carrying none.
@@ -282,6 +289,13 @@ const PARAM_LIMITS = {
   name: 80,
   referrer: 256,
   rage: 1,
+  country: 8,
+  region: 64,
+  browser: 64,
+  os: 64,
+  device: 16,
+  traffic: 16,
+  userAgent: 128,
   id: 128
 } as const;
 const PARAM_NAMES: Partial<Record<RoutePath, readonly (keyof RouteParams)[]>> = {
@@ -296,7 +310,14 @@ const PARAM_NAMES: Partial<Record<RoutePath, readonly (keyof RouteParams)[]>> = 
     'source',
     'medium',
     'campaign',
-    'rage'
+    'rage',
+    'country',
+    'region',
+    'browser',
+    'os',
+    'device',
+    'traffic',
+    'userAgent'
   ],
   'analytics/event-detail': ['id'],
   'manage/websites/:id': ['goalKind', 'goalTarget']
@@ -396,6 +417,13 @@ export function hrefFor(path: RoutePath, websiteId?: string, params?: RouteParam
     params?.name ? `name=${encode(params.name)}` : '',
     params?.referrer ? `referrer=${encode(params.referrer)}` : '',
     params?.rage ? `rage=${encode(params.rage)}` : '',
+    params?.country ? `country=${encode(params.country)}` : '',
+    params?.region ? `region=${encode(params.region)}` : '',
+    params?.browser ? `browser=${encode(params.browser)}` : '',
+    params?.os ? `os=${encode(params.os)}` : '',
+    params?.device ? `device=${encode(params.device)}` : '',
+    params?.traffic ? `traffic=${encode(params.traffic)}` : '',
+    params?.userAgent ? `userAgent=${encode(params.userAgent)}` : '',
     params?.id ? `id=${encode(params.id)}` : ''
   ].filter(Boolean);
   return query.length ? `${base}?${query.join('&')}` : base;
@@ -423,6 +451,13 @@ export function useRoute(): Route {
         current.params?.name === next.params?.name &&
         current.params?.referrer === next.params?.referrer &&
         current.params?.rage === next.params?.rage &&
+        current.params?.country === next.params?.country &&
+        current.params?.region === next.params?.region &&
+        current.params?.browser === next.params?.browser &&
+        current.params?.os === next.params?.os &&
+        current.params?.device === next.params?.device &&
+        current.params?.traffic === next.params?.traffic &&
+        current.params?.userAgent === next.params?.userAgent &&
         current.params?.id === next.params?.id
           ? current
           : next

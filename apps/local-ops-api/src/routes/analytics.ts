@@ -347,6 +347,13 @@ export interface RawEventsFilterInput {
   medium?: string;
   campaign?: string;
   rage?: string;
+  country?: string;
+  region?: string;
+  browser?: string;
+  os?: string;
+  device?: string;
+  traffic?: string;
+  userAgent?: string;
   id?: string;
 }
 
@@ -379,6 +386,13 @@ export async function analyticsRawEvents(
     'medium',
     'campaign',
     'rage',
+    'country',
+    'region',
+    'browser',
+    'os',
+    'device',
+    'traffic',
+    'userAgent',
     'id'
   ] as const) {
     const value = filters[name];

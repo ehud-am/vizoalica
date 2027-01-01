@@ -18,12 +18,29 @@ const FILTER_LABEL: Array<[keyof RouteParams, string]> = [
   ['source', 'Source'],
   ['medium', 'Medium'],
   ['campaign', 'Campaign'],
-  ['rage', 'Rage clicks only']
+  ['rage', 'Rage clicks only'],
+  ['country', 'Country'],
+  ['region', 'State or province'],
+  ['browser', 'Browser'],
+  ['os', 'Operating system'],
+  ['device', 'Device'],
+  ['traffic', 'Traffic'],
+  ['userAgent', 'Browser version']
 ];
 
 /** The link a report count uses to open the events behind it. */
 export const eventListHref = (params: RouteParams) =>
   hrefFor('analytics/event-list', undefined, params);
+
+const CONTEXT_FILTERS = [
+  'country',
+  'region',
+  'browser',
+  'os',
+  'device',
+  'traffic',
+  'userAgent'
+] as const;
 
 const NOTE =
   'Raw events are kept for a short time only (7 days [likely]), so counts from earlier cannot be opened.';
@@ -126,6 +143,12 @@ export function EventListPage() {
                 </table>
               </div>
             </section>
+          )}
+          {CONTEXT_FILTERS.some((key) => selection[key]) && (
+            <p className="secondary-text">
+              Country, browser and similar values are stored on events received after the backend
+              was updated to this version, so earlier events are not listed here.
+            </p>
           )}
           <p className="secondary-text">{NOTE}</p>
         </>

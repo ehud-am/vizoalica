@@ -4,6 +4,10 @@ import { AnalyticsView } from './AnalyticsView.js';
 import { eventListHref } from './RawEventsPages.js';
 import { usePageLabels } from './usePageLabels.js';
 
+/** Links a row to the page views with that value; the grouped "Other" row has no events to list. */
+const drill = (key: 'browser' | 'os' | 'device' | 'traffic' | 'userAgent') => (label: string) =>
+  label === 'Other' ? undefined : eventListHref({ type: 'page_view', [key]: label });
+
 export function PagesPage() {
   const describePage = usePageLabels();
   return (
@@ -52,16 +56,26 @@ export function TechnologyPage() {
     >
       {(overview) => (
         <div className="dashboard-grid">
-          <DistributionBars title="Browsers" result={overview.distributions.browsers} />
+          <DistributionBars
+            title="Browsers"
+            result={overview.distributions.browsers}
+            drillTo={drill('browser')}
+          />
           <DistributionBars
             title="Operating systems"
             result={overview.distributions.operatingSystems}
+            drillTo={drill('os')}
           />
-          <DistributionBars title="Devices" result={overview.distributions.devices} />
+          <DistributionBars
+            title="Devices"
+            result={overview.distributions.devices}
+            drillTo={drill('device')}
+          />
           <RankedList
             title="Browser versions"
             result={overview.rankings.userAgents}
             countLabel="Page views"
+            drillTo={drill('userAgent')}
           />
         </div>
       )}
@@ -81,6 +95,7 @@ export function TrafficQualityPage() {
           <DistributionBars
             title="Human, bot, or unknown"
             result={overview.distributions.traffic}
+            drillTo={drill('traffic')}
           />
         </div>
       )}

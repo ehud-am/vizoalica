@@ -209,6 +209,13 @@ function rawEventFilter(url: URL): RawEventFilter | undefined {
     ['source', 64],
     ['medium', 64],
     ['campaign', 64],
+    ['country', 8],
+    ['region', 64],
+    ['browser', 64],
+    ['os', 64],
+    ['device', 16],
+    ['traffic', 16],
+    ['userAgent', 128],
     ['id', 128]
   ] as const) {
     const value = url.searchParams.get(name);

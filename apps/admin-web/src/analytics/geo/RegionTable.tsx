@@ -1,6 +1,7 @@
 import { formatNumber, formatShare } from '../../format.js';
 import { describeLocation } from '../../geo/geo-labels.js';
 import type { RegionsReportState } from '../useRegionsReport.js';
+import { eventListHref } from '../RawEventsPages.js';
 import { OTHER_REGION, rankedRegions, regionId, type Places, statesTableId } from './regions.js';
 
 /** The UTC date of an instant, or of the instant just before an exclusive end. */
@@ -80,7 +81,21 @@ export function RegionTable({
                       style={{ width: `${(row.views / top) * 100}%` }}
                     />
                   </th>
-                  <td className="numeric">{formatNumber(row.views)}</td>
+                  <td className="numeric">
+                    {row.region === OTHER_REGION ? (
+                      formatNumber(row.views)
+                    ) : (
+                      <a
+                        href={eventListHref({
+                          type: 'page_view',
+                          country: entry.country,
+                          region: row.region
+                        })}
+                      >
+                        {formatNumber(row.views)}
+                      </a>
+                    )}
+                  </td>
                   <td className="numeric">{formatShare(row.views, entry.views)}</td>
                 </tr>
               ))}
