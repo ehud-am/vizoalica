@@ -79,21 +79,21 @@
     "@types/d3-geo": "^3.1.1",
     "@types/geojson": "^7946.0.16",
     "@types/node": "^22.20.8",
-    "@typescript-eslint/eslint-plugin": "^8.77.0",
-    "@typescript-eslint/parser": "^8.77.0",
+    "@typescript-eslint/eslint-plugin": "^8.79.0",
+    "@typescript-eslint/parser": "^8.79.0",
     "@vitest/coverage-v8": "4.1.12",
     "countries-list": "^3.4.1",
     "esbuild": "0.28.2",
     "eslint": "^10.17.0",
     "jsdom": "^31.3.0",
     "prettier": "^3.10.3",
-    "tsx": "^4.23.16",
+    "tsx": "^4.23.18",
     "typescript": "^6.0.3",
     "vitest": "^4.1.12",
     "wrangler": "^4.177.0"
   },
   "dependencies": {
-    "ajv": "^8.17.1",
+    "ajv": "^8.21.0",
     "ajv-formats": "^3.0.1"
   },
   "pnpm": {
